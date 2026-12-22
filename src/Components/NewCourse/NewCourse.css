@@ -352,3 +352,177 @@ border-radius: 10px;
 .newCourse .addmodule .btns span:hover{
     background-color: #DCE6F0;
 }
+
+/* ---------- API-backed management additions ---------- */
+.newCourse .newCourseHead{
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.newCourse .backLink{
+    color: #1F3A5F;
+    font-size: 15px;
+    text-decoration: underline;
+}
+
+.newCourse .courseStatus{
+    color: #5B6472;
+    font-size: 15px;
+}
+
+.newCourse .formMessage{
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid #DCE6F0;
+    background-color: white;
+    color: #5B6472;
+    font-size: 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.newCourse .formMessage.error{
+    color: #A5301F;
+    border-color: #E8B4AA;
+    background-color: #FDF3F1;
+}
+
+.newCourse .formMessage.success{
+    color: #1F5E3A;
+    border-color: #B7DCC5;
+    background-color: #F1F9F4;
+}
+
+.newCourse .formMessage a{
+    color: #1F3A5F;
+    text-decoration: underline;
+}
+
+.newCourse .fieldError{
+    color: #A5301F;
+    font-size: 14px;
+}
+
+.newCourse .inlineLinkBtn{
+    border: none;
+    background: none;
+    padding: 0;
+    margin: 0;
+    color: #1F3A5F;
+    font-size: 14px;
+    text-decoration: underline;
+    cursor: pointer;
+    width: auto;
+}
+
+.newCourse .module_item .head{
+    align-items: flex-start;
+    gap: 10px;
+    padding-bottom: 6px;
+}
+
+.newCourse .moduleMeta{
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+}
+
+.newCourse .managementActions{
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.newCourse .managementActions button{
+    padding: 4px 8px;
+    border: 1px solid #DCE6F0;
+    border-radius: 8px;
+    background-color: white;
+    color: #1F3A5F;
+    font-size: 13px;
+    cursor: pointer;
+    width: auto;
+    margin: 0;
+}
+
+.newCourse .managementActions button:hover:not(:disabled){
+    background-color: #DCE6F0;
+}
+
+.newCourse .managementActions button:disabled{
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.newCourse .managementActions .textBtn.danger{
+    color: #A5301F;
+}
+
+.newCourse .managementActions .iconBtn{
+    min-width: 28px;
+    text-align: center;
+}
+
+.newCourse .lessonRow{
+    align-items: flex-start;
+    gap: 10px;
+}
+
+.newCourse .module_item .list .lessonRow{
+    border-bottom: 0.5px solid #DCE6F0;
+    padding: 10px 0;
+}
+
+.newCourse .module_item .list .lessonRow h4{
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.newCourse .addLesson{
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 10px;
+    padding: 12px;
+    border: 0.5px solid #DCE6F0;
+    border-radius: 10px;
+    background-color: #F7F9FB;
+}
+
+.newCourse .addLesson .row,
+.newCourse .addmodule .row{
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 10px;
+}
+
+.newCourse .secondaryBtn{
+    background-color: #DCE6F0 !important;
+    color: #1F3A5F !important;
+}
+
+.newCourse .secondaryBtn:hover{
+    background-color: #C8D6E4 !important;
+}
+
+.newCourse .publishActions{
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.newCourse .publishActions button{
+    width: auto;
+    font-size: 17px;
+}

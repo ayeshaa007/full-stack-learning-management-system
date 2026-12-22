@@ -121,3 +121,172 @@ padding-top: 5px;
         gap: 6px 10px;
     }
 }
+
+/* Phase 5 checkout: coupon, order status and provider-hosted payment states. */
+.checkout .couponRow{
+    display: flex;
+    gap: 10px;
+    align-items: stretch;
+}
+
+.checkout .couponRow input{
+    flex: 1;
+    min-width: 0;
+}
+
+.checkout .couponRow .couponBtn{
+    padding: 12px 16px;
+    font-size: 16px;
+    border: none;
+    border-radius: 10px;
+    background-color: #1F3A5F;
+    color: white;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.checkout .couponRow .couponBtn:hover:not(:disabled){
+    background-color: #16293F;
+}
+
+.checkout .couponRow .couponBtn.secondaryBtn{
+    background-color: white;
+    color: #1F3A5F;
+    border: 2px solid #1F3A5F;
+}
+
+.checkout .couponRow .couponBtn.secondaryBtn:hover:not(:disabled){
+    background-color: #DCE6F0;
+}
+
+.checkout .summaryRow{
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 4px;
+}
+
+.checkout .summaryRow p{
+    color: #5B6472;
+    font-size: 16px;
+}
+
+.checkout .discountRow span{
+    color: #2F6F65;
+    font-weight: 600;
+}
+
+.checkout .hintText{
+    color: #5B6472;
+    font-size: 14px;
+}
+
+.checkout .errorText{
+    color: #A5301F;
+    font-size: 15px;
+}
+
+.checkout .paymentNote{
+    color: #5B6472;
+    font-size: 15px;
+    line-height: 1.45;
+}
+
+.checkout .right .secondaryBtn{
+    background-color: white;
+    color: #1F3A5F;
+    border: 2px solid #1F3A5F;
+}
+
+.checkout .right .secondaryBtn:hover:not(:disabled){
+    background-color: #DCE6F0;
+    color: #1F3A5F;
+}
+
+.checkout .right button:disabled{
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+
+.checkout .statusPanel{
+    border-radius: 10px;
+    padding: 12px 14px;
+    border: 1px solid #DCE6F0;
+    background-color: #F7F9FB;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.checkout .statusPanel p{
+    color: #5B6472;
+    font-size: 15px;
+    line-height: 1.45;
+}
+
+.checkout .statusPanel .statusBadge{
+    font-size: 17px;
+    font-weight: 600;
+    color: #1F3A5F;
+}
+
+.checkout .statusPanel--pending{
+    border-color: #E0A527;
+    background-color: #FDF7E8;
+}
+
+.checkout .statusPanel--paid{
+    border-color: #3E8E82;
+    background-color: #EDF6F4;
+}
+
+.checkout .statusPanel--failed,
+.checkout .statusPanel--cancelled{
+    border-color: #A5301F;
+    background-color: #FBEFEC;
+}
+
+.checkout .orderMeta{
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.checkout .orderMeta p{
+    color: #5B6472;
+    font-size: 15px;
+}
+
+.checkout .actions{
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.checkout .actions a{
+    width: 100%;
+}
+
+.checkout .checkoutLink{
+    color: #1F3A5F;
+    font-size: 15px;
+    text-decoration: underline;
+}
+
+.checkout .checkoutMessage{
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+}
+
+.checkout .checkoutMessage a{
+    color: #1F3A5F;
+}
+
+@media (max-width: 480px){
+    .checkout .couponRow{
+        flex-direction: column;
+    }
+}

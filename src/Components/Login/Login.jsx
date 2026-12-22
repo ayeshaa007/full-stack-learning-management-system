@@ -1,5 +1,5 @@
 import './Login.css'
-import React, { useContext, useEffect } from 'react'
+import React, { useContext, useEffect, useState } from 'react'
 import login from '../../assets/login.jpg'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { UserContext } from '../../Context/UserContext'
@@ -11,6 +11,8 @@ const Login = () => {
   const { clickLogin, setChoice, choice } = useContext(UserContext);
   const navigate = useNavigate();
   const location = useLocation();
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState('');
 
   // When RequireAuth sends someone here, pre-select the matching tab.
   useEffect(() => {
@@ -34,29 +36,50 @@ const Login = () => {
     handleChange = handleAdminChange;
   }
 
+  const selectRole = (role) => {
+    setError('');
+    setChoice(role);
+  };
 
-  const handleLoginClick = () => {
-    const redirectTo = clickLogin();
-    if (redirectTo) navigate(redirectTo);
+  const handleLoginClick = async (event) => {
+    event.preventDefault();
+    if (isSubmitting) return;
+    setError('');
+    setIsSubmitting(true);
+    try {
+      const result = await clickLogin();
+      if (result.error) {
+        setError(result.error);
+        return;
+      }
+      if (result.redirectTo) navigate(result.redirectTo);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
     <div className='login'>
       <div className="left">
-        <img src={login} />
+        <img src={login} alt="" />
       </div>
       <div className="right">
         <h3>Welcome back</h3>
         <p>Login to continue Learning</p>
-        <div className="btns">
-          <span className={choice === "stud" ? "active" : "inactive"} onClick={() => setChoice("stud")}>Student</span>
-          <span className={choice === "instr" ? "active" : "inactive"} onClick={() => setChoice("instr")}>Instructor</span>
-          <span className={choice === "admin" ? "active" : "inactive"} onClick={() => setChoice("admin")}>Admin</span>
+        <div className="btns" role="group" aria-label="Account role">
+          <button type="button" className={choice === "stud" ? "active" : "inactive"} aria-pressed={choice === "stud"} onClick={() => selectRole("stud")}>Student</button>
+          <button type="button" className={choice === "instr" ? "active" : "inactive"} aria-pressed={choice === "instr"} onClick={() => selectRole("instr")}>Instructor</button>
+          <button type="button" className={choice === "admin" ? "active" : "inactive"} aria-pressed={choice === "admin"} onClick={() => selectRole("admin")}>Admin</button>
         </div>
 
-        <label>Email</label> <input type="email" name="email" value={user.email} onChange={handleChange} />
-        <label>Password</label> <input type="password" name="password" value={user.password} onChange={handleChange} />
-        <button onClick={handleLoginClick}>Login</button>
+        <form onSubmit={handleLoginClick} noValidate>
+          <label htmlFor="login-email">Email</label>
+          <input id="login-email" type="email" name="email" value={user.email} onChange={handleChange} autoComplete="email" />
+          <label htmlFor="login-password">Password</label>
+          <input id="login-password" type="password" name="password" value={user.password} onChange={handleChange} autoComplete="current-password" />
+          {error ? <p className="authError" role="alert">{error}</p> : null}
+          <button type="submit" disabled={isSubmitting}>{isSubmitting ? 'Logging in...' : 'Login'}</button>
+        </form>
 
         {choice !== "admin" ? (
           <p>Don't have an account? <Link to="/signup"><span>Sign up</span></Link></p>

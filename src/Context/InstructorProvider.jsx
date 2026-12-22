@@ -1,38 +1,30 @@
-import React, { useEffect, useState } from 'react'
+import React, { useContext, useEffect, useState } from 'react'
 import { InstructorContext } from './InstructorContext';
+import { AuthContext } from './AuthContext';
 
 const InstructorProvider = ({ children }) => {
-  
+  const { user: authUser } = useContext(AuthContext);
   const [user, setUser] = useState({
     name: "",
     email: "",
     password: "",
   });
 
-
   const [instructors, setInstructors] = useState(() => {
     const saved = JSON.parse(localStorage.getItem("Instructors"));
     return Array.isArray(saved) ? saved : [];
   });
 
-  const [currentUser, setCurrentUser] = useState(() => {
-    // Restore the logged-in user after a page refresh.
-    try {
-      const email = localStorage.getItem("CurrentInstructor");
-      return email ? instructors.find((item) => item.email === email) || null : null;
-    } catch {
-      return null;
-    }
-  });
-
-  useEffect(() => {
-    try {
-      if (currentUser) localStorage.setItem("CurrentInstructor", currentUser.email);
-      else localStorage.removeItem("CurrentInstructor");
-    } catch {
-      /* storage unavailable - session just won't persist */
-    }
-  }, [currentUser]);
+  // Authentication now comes only from the Laravel API. Legacy
+  // CurrentInstructor localStorage sessions are intentionally ignored.
+  const currentUser = authUser && authUser.role === "instructor"
+    ? {
+        id: authUser.id,
+        name: authUser.name,
+        email: authUser.email,
+        role: authUser.role,
+      }
+    : null;
 
   const handleChange = (e) => {
     setUser({
@@ -41,57 +33,13 @@ const InstructorProvider = ({ children }) => {
     });
   };
 
-  const searchInst = () => {
-    return instructors.some((item) => item.email === user.email);
-  };
-
   useEffect(() => {
     localStorage.setItem("Instructors", JSON.stringify(instructors));
   }, [instructors]);
 
-  const handleInstSignup = () => {
-    if (user.name === "" || user.email === "" || user.password === "") {
-      alert("Please fill all fields.");
-      return;
-    }
-    if (searchInst()) {
-      alert("This email already exist.");
-      return;
-    }
-
-    setInstructors([...instructors, user]);
-    setCurrentUser(user);
-    return true;
-  };
-
-  const handleInstLogin = () => {
-    if (user.email === "" || user.password === "") {
-      alert("Please fill all fields.");
-      return;
-    }
-
-    const instr = instructors.find(
-      (item) => item.email === user.email && item.password === user.password
-    );
-
-    if (instr) {
-      setCurrentUser(instr);
-      return true;
-    }
-
-    alert("This Instructor doesn't exist.");
-    return;
-  };
-
   // For the admin dashboard - removes an instructor account by email.
   const removeInstructor = (email) => {
     setInstructors((prev) => prev.filter((item) => item.email !== email));
-    if (currentUser && currentUser.email === email) setCurrentUser(null);
-  };
-
-  const logout = () => {
-    setCurrentUser(null);
-    setUser({ name: "", email: "", password: "" });
   };
 
   return (
@@ -100,12 +48,9 @@ const InstructorProvider = ({ children }) => {
         user,
         setUser,
         handleChange,
-        handleInstLogin,
-        handleInstSignup,
         currentUser,
         instructors,
         removeInstructor,
-        logout,
       }}
     >
       {children}

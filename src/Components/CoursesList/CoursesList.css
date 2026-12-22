@@ -22,6 +22,72 @@ border: 1px solid #DCE6F0;
 border-radius: 10px;
 }
 
+.coursesList .head .searchBox{
+    position: relative;
+    width: 220px;
+}
+
+.coursesList .head .searchBox input{
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.coursesList .suggestionsDropdown{
+    position: absolute;
+    top: 38px;
+    left: 0;
+    right: 0;
+    z-index: 20;
+    background-color: white;
+    border: 1px solid #DCE6F0;
+    border-radius: 10px;
+    box-shadow: 0 6px 18px rgba(31, 58, 95, 0.12);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+.coursesList .suggestionItem{
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    padding: 8px 10px;
+    border: none;
+    border-bottom: 1px solid #F1F5FA;
+    background-color: white;
+    color: #1F3A5F;
+    cursor: pointer;
+    text-align: left;
+    font-size: 14px;
+}
+
+.coursesList .suggestionItem:last-child{
+    border-bottom: none;
+}
+
+.coursesList .suggestionItem:hover{
+    background-color: #F7F9FB;
+}
+
+.coursesList .suggestionType{
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #5B6472;
+}
+
+.coursesList .suggestionState{
+    margin: 0;
+    padding: 8px 10px;
+    color: #5B6472;
+    font-size: 13px;
+}
+
+.coursesList .suggestionState--error{
+    color: #A5301F;
+}
+
 .coursesList .head .sort{
 padding: 10px;
   border: 1px solid #DCE6F0;
@@ -114,7 +180,63 @@ color: black;
         width: auto;
     }
 
+    .coursesList .head .searchBox{
+        flex: 1;
+        min-width: 0;
+        width: auto;
+    }
+
     .coursesList .head .sort{
         margin-right: 0;
     }
+}
+
+.coursesList .listState{
+    padding: 10px 15px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+.coursesList .stateBtn,
+.coursesList .pagination button{
+    padding: 5px 10px;
+    border: 1px solid #DCE6F0;
+    border-radius: 10px;
+    background-color: white;
+    color: #1F3A5F;
+    cursor: pointer;
+}
+
+.coursesList .stateBtn:hover,
+.coursesList .pagination button:hover:not(:disabled){
+    background-color: #DCE6F0;
+}
+
+.coursesList .pagination button:disabled{
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.coursesList .pagination{
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 10px;
+    color: #5B6472;
+}
+
+.course a .thumbPlaceholder{
+    width: 100%;
+    height: 120px;
+    border-radius: 10px;
+    background-color: #DCE6F0;
+    color: #5B6472;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
 }

@@ -110,6 +110,30 @@ padding: 5px 0;
 
 }
 
+.courseDetail .right .enrollBtn{
+    padding: 13px 10px;
+    border: none;
+    background-color: #D9A441;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 17px;
+    color: #292c30;
+    margin-bottom: 10px;
+}
+
+.courseDetail .right .enrollBtn:hover:not(:disabled){
+    background-color: #C08F32;
+}
+
+.courseDetail .right .enrollBtn:disabled{
+    opacity: 0.7;
+    cursor: not-allowed;
+}
+
+.courseDetail .right .enrollError{
+    color: #A5301F;
+}
+
 
 
 .courseDetail .curriculum{
@@ -183,5 +207,422 @@ padding: 5px 0;
     .courseDetail .row{
         flex-wrap: wrap;
         gap: 5px 20px;
+    }
+}
+
+/* ---------- Phase 6: API-backed reviews and Q&A ---------- */
+.courseDetail .ratingSummary{
+    color: #1F3A5F;
+    font-weight: 600;
+}
+
+.courseDetail .reviewsPanel,
+.courseDetail .qaPanel{
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.courseDetail .reviewSummary{
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    border: 1px solid #DCE6F0;
+    border-radius: 10px;
+    padding: 14px;
+    background-color: #F7F9FB;
+}
+
+.courseDetail .reviewSummaryScore{
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.courseDetail .reviewSummaryScore strong{
+    color: #1F3A5F;
+    font-size: 28px;
+    line-height: 1;
+}
+
+.courseDetail .reviewStars{
+    color: #E0A527;
+    font-size: 16px;
+    letter-spacing: 1px;
+}
+
+.courseDetail .panelNote{
+    color: #5B6472;
+    font-size: 15px;
+    margin: 0;
+}
+
+.courseDetail .panelNote a{
+    color: #1F3A5F;
+    text-decoration: underline;
+}
+
+.courseDetail .formError{
+    color: #A5301F;
+    background-color: #FDF3F1;
+    border: 1px solid #E8B4AA;
+    border-radius: 8px;
+    padding: 8px 10px;
+    margin: 0;
+    font-size: 14px;
+}
+
+.courseDetail .successBanner{
+    color: #1F5E3A;
+    background-color: #DDEFE4;
+    border: 1px solid #B7DFC7;
+    border-radius: 8px;
+    padding: 8px 10px;
+    margin: 0;
+    font-size: 14px;
+}
+
+.courseDetail .reviewForm,
+.courseDetail .qaForm{
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    border: 1px solid #DCE6F0;
+    border-radius: 10px;
+    padding: 14px;
+    background-color: #F7F9FB;
+}
+
+.courseDetail .reviewForm h4,
+.courseDetail .qaForm h4{
+    color: #1F3A5F;
+    font-size: 17px;
+    margin: 0;
+}
+
+.courseDetail .formField{
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.courseDetail .formField label{
+    color: #5B6472;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.courseDetail .formField input,
+.courseDetail .formField select,
+.courseDetail .formField textarea{
+    border: 1px solid #DCE6F0;
+    border-radius: 8px;
+    padding: 9px 10px;
+    font-size: 15px;
+    color: #1F3A5F;
+    background-color: white;
+    font-family: inherit;
+    box-sizing: border-box;
+    width: 100%;
+}
+
+.courseDetail .formField textarea{
+    resize: vertical;
+    min-height: 90px;
+}
+
+.courseDetail .formActions,
+.courseDetail .itemActions{
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.courseDetail .primaryBtn{
+    padding: 8px 14px;
+    border: none;
+    border-radius: 10px;
+    background-color: #D9A441;
+    color: #292c30;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.courseDetail .primaryBtn:hover:not(:disabled){
+    background-color: #C08F32;
+}
+
+.courseDetail .secondaryBtn{
+    padding: 7px 12px;
+    border: 1px solid #1F3A5F;
+    border-radius: 10px;
+    background-color: white;
+    color: #1F3A5F;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.courseDetail .secondaryBtn:hover:not(:disabled){
+    background-color: #1F3A5F;
+    color: white;
+}
+
+.courseDetail .dangerBtn{
+    padding: 7px 12px;
+    border: 1px solid #E8B4AA;
+    border-radius: 10px;
+    background-color: white;
+    color: #A5301F;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.courseDetail .dangerBtn:hover:not(:disabled){
+    background-color: #FDF3F1;
+}
+
+.courseDetail .primaryBtn:disabled,
+.courseDetail .secondaryBtn:disabled,
+.courseDetail .dangerBtn:disabled{
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.courseDetail .panelState{
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+.courseDetail .reviewList,
+.courseDetail .questionList{
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.courseDetail .reviewCard,
+.courseDetail .questionCard{
+    border: 1px solid #DCE6F0;
+    border-radius: 10px;
+    padding: 14px;
+    background-color: white;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.courseDetail .reviewHeader,
+.courseDetail .questionHeader{
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.courseDetail .reviewHeader strong{
+    color: #1F3A5F;
+    margin-right: 8px;
+}
+
+.courseDetail .questionHeader h4{
+    color: #1F3A5F;
+    font-size: 17px;
+    margin: 0 0 4px;
+}
+
+.courseDetail .metaText{
+    color: #9AA3AF;
+    font-size: 13px;
+}
+
+.courseDetail .reviewContent,
+.courseDetail .questionContent{
+    color: #5B6472;
+    font-size: 15px;
+    margin: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.courseDetail .answersBlock{
+    border-top: 1px solid #DCE6F0;
+    padding-top: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.courseDetail .answersTitle{
+    color: #1F3A5F;
+    font-weight: 600;
+    font-size: 14px;
+    margin: 0;
+}
+
+.courseDetail .answerList{
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.courseDetail .answerItem{
+    background-color: #F7F9FB;
+    border: 1px solid #DCE6F0;
+    border-radius: 8px;
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.courseDetail .answerItem p{
+    color: #5B6472;
+    font-size: 14px;
+    margin: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.courseDetail .answerItem .answerMeta{
+    color: #1F3A5F;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.courseDetail .paginationBar{
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    color: #5B6472;
+    font-size: 14px;
+}
+
+/* ---------- Phase 9: related courses ---------- */
+.relatedCourses{
+    margin: 30px 30px 40px;
+    padding: 20px;
+    border: 1px solid #DCE6F0;
+    border-radius: 10px;
+    background-color: white;
+}
+
+.relatedCourses .relatedHead{
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.relatedCourses .relatedHead h3{
+    color: #1F3A5F;
+    font-size: 24px;
+    margin: 0;
+}
+
+.relatedCourses .relatedState{
+    color: #5B6472;
+    font-size: 15px;
+    margin: 0;
+}
+
+.relatedCourses .relatedState--error{
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    color: #A5301F;
+}
+
+.relatedCourses .relatedGrid{
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 14px;
+}
+
+.relatedCourses .relatedCard{
+    border: 1px solid #DCE6F0;
+    border-radius: 10px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    background-color: white;
+    color: inherit;
+    text-decoration: none;
+    transition: box-shadow 0.15s ease;
+}
+
+.relatedCourses .relatedCard:hover{
+    box-shadow: 0 4px 14px rgba(31, 58, 95, 0.10);
+}
+
+.relatedCourses .relatedCard img,
+.relatedCourses .relatedThumb{
+    width: 100%;
+    height: 120px;
+    object-fit: cover;
+    background-color: #DCE6F0;
+    color: #5B6472;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+}
+
+.relatedCourses .relatedBody{
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.relatedCourses .relatedBody h4{
+    color: #1F3A5F;
+    font-size: 16px;
+    font-weight: 500;
+    margin: 0;
+}
+
+.relatedCourses .relatedBody p{
+    color: #5B6472;
+    font-size: 13px;
+    margin: 0;
+}
+
+.relatedCourses .relatedPrice{
+    align-self: flex-start;
+    background-color: #DCE6F0;
+    color: #1F3A5F;
+    border-radius: 10px;
+    padding: 4px 8px;
+    font-size: 13px;
+}
+
+.relatedCourses .relatedReasons{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 2px;
+}
+
+.relatedCourses .relatedReason{
+    font-size: 11px;
+    color: #1F5E3A;
+    background-color: #EDF6F4;
+    border: 1px solid #B7DFC7;
+    border-radius: 8px;
+    padding: 2px 6px;
+}
+
+@media (max-width: 900px){
+    .relatedCourses{
+        margin: 20px 16px 30px;
+        padding: 16px;
     }
 }

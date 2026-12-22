@@ -11,6 +11,16 @@ node_modules
 dist
 dist-ssr
 *.local
+.env
+.env.*
+!.env.example
+
+# Laravel backend local files
+lms-api/.env
+lms-api/vendor
+lms-api/node_modules
+lms-api/public/storage
+lms-api/storage/*.key
 
 # Editor directories and files
 .vscode/*

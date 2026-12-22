@@ -159,3 +159,272 @@ nav a{
         flex-wrap: wrap;
     }
 }
+
+/* In-app notification bell and recent notifications dropdown */
+.navbarNotifications{
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.navbarNotificationBell{
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    border: 1px solid #DCE6F0;
+    background-color: #FFFFFF;
+    color: #1F3A5F;
+    cursor: pointer;
+    padding: 0;
+}
+
+.navbarNotificationBell:hover{
+    background-color: #EEF4FA;
+}
+
+.navbarNotificationBell:focus-visible,
+.navbarNotificationTextBtn:focus-visible,
+.navbarNotificationViewAll:focus-visible{
+    outline: 2px solid #D9A441;
+    outline-offset: 2px;
+}
+
+.navbarNotificationBadge{
+    position: absolute;
+    top: -7px;
+    right: -7px;
+    min-width: 19px;
+    height: 19px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background-color: #A5301F;
+    color: #FFFFFF;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 19px;
+    text-align: center;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    cursor: default;
+}
+
+.navbarNotificationPanel{
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    width: 360px;
+    max-width: calc(100vw - 24px);
+    background-color: #FFFFFF;
+    border: 1px solid #DCE6F0;
+    border-radius: 14px;
+    box-shadow: 0 14px 34px rgba(31, 58, 95, 0.16);
+    z-index: 250;
+    overflow: hidden;
+    text-align: left;
+}
+
+.navbarNotificationHead{
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 14px 16px 12px;
+    border-bottom: 1px solid #DCE6F0;
+}
+
+.navbarNotificationTitle{
+    margin: 0;
+    color: #1F3A5F;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.navbarNotificationSubtitle{
+    margin: 3px 0 0;
+    color: #5B6472;
+    font-size: 12px;
+}
+
+.navbarNotificationTextBtn{
+    border: none;
+    background: transparent;
+    color: #1F3A5F;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    padding: 3px 0;
+    white-space: nowrap;
+}
+
+.navbarNotificationTextBtn:hover:not(:disabled){
+    text-decoration: underline;
+}
+
+.navbarNotificationTextBtn:disabled{
+    color: #9AA3AF;
+    cursor: not-allowed;
+}
+
+.navbarNotificationBody{
+    max-height: 360px;
+    overflow-y: auto;
+}
+
+.navbarNotificationState{
+    margin: 0;
+    padding: 22px 16px;
+    color: #5B6472;
+    font-size: 14px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+}
+
+.navbarNotificationState p{
+    margin: 0;
+}
+
+.navbarNotificationList{
+    display: flex;
+    flex-direction: column;
+}
+
+.navbarNotificationItem{
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    padding: 10px 12px 10px 14px;
+    border-bottom: 1px solid #EEF4FA;
+    background-color: #FFFFFF;
+}
+
+.navbarNotificationItem:last-child{
+    border-bottom: none;
+}
+
+.navbarNotificationItem.is-unread{
+    background-color: #FFFDF8;
+}
+
+.navbarNotificationItemMain{
+    flex: 1;
+    min-width: 0;
+    border: none;
+    background: transparent;
+    text-align: left;
+    padding: 0;
+    cursor: pointer;
+    font: inherit;
+    color: inherit;
+}
+
+.navbarNotificationItemMain:disabled{
+    cursor: default;
+    opacity: 0.7;
+}
+
+.navbarNotificationItemTop{
+    display: flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.navbarNotificationUnreadDot{
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    min-width: 8px;
+    padding: 0;
+    border-radius: 50%;
+    background-color: #D9A441;
+    cursor: default;
+}
+
+.navbarNotificationItemTitle{
+    margin: 0;
+    color: #1F3A5F;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+.navbarNotificationItemMessage{
+    margin: 4px 0 0;
+    color: #5B6472;
+    font-size: 12px;
+    line-height: 1.4;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.navbarNotificationItemMeta{
+    margin: 5px 0 0;
+    color: #9AA3AF;
+    font-size: 11px;
+}
+
+.navbarNotificationReadBtn{
+    border: 1px solid #DCE6F0;
+    background-color: #FFFFFF;
+    color: #1F3A5F;
+    border-radius: 8px;
+    padding: 5px 8px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.navbarNotificationReadBtn:hover:not(:disabled){
+    background-color: #EEF4FA;
+}
+
+.navbarNotificationReadBtn:disabled{
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.navbarNotificationFoot{
+    padding: 10px 14px;
+    border-top: 1px solid #DCE6F0;
+    text-align: center;
+    background-color: #F7F9FC;
+}
+
+.navbarNotificationViewAll{
+    color: #1F3A5F;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.navbarNotificationViewAll:hover{
+    text-decoration: underline;
+}
+
+@media (max-width: 768px){
+    .navbarNotificationPanel{
+        position: fixed;
+        top: 58px;
+        left: 12px;
+        right: 12px;
+        width: auto;
+        max-width: none;
+        max-height: calc(100vh - 74px);
+        overflow-y: auto;
+    }
+
+    .navbarNotificationBody{
+        max-height: none;
+    }
+}

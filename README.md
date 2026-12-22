@@ -1,60 +1,82 @@
 # Eduvia — Learning Management System
 
-Eduvia is a front-end Learning Management System (LMS) built with **React** and **Vite**. It has three roles — **students**, **instructors** and **admins** — and covers the full flow from publishing a course to completing it.
+Eduvia is a Learning Management System (LMS) built with **React**, **Vite** and a **Laravel API** backed by MySQL. It has three roles — **students**, **instructors** and **admins** — and covers the full flow from publishing a course to completing it.
 
-There is no backend. All data (accounts, courses, progress, notes, comments) is saved in the browser's **localStorage**, so the project runs with nothing but Node.js.
+Authentication, the **course catalog/category/detail** screens, the **instructor dashboard/course wizard**, **student enrollment, learning, progress, notes and discussions**, **paid-course checkout, coupons, orders and verified sandbox payments**, **course reviews, Q&A and verifiable PDF certificates**, the **admin platform management console**, **in-app notifications** and **search, discovery and recommendations** now use the Laravel API. Legacy browser **localStorage** records and legacy-only quiz/assignment/admin flows are preserved but not migrated. See [Phase 2 authentication](docs/phase-2-authentication.md), [Phase 3 course management](docs/phase-3-course-management.md), [Phase 4 enrollment & learning](docs/phase-4-enrollment-learning.md), [Phase 5 commerce & payments](docs/phase-5-commerce-payments.md), [Phase 6 reviews, Q&A & certificates](docs/phase-6-reviews-qa-certificates.md), [Phase 7 admin platform management](docs/phase-7-admin-platform-management.md), [Phase 8 notifications & communication](docs/phase-8-notifications-communication.md), [Phase 9 search, discovery & recommendations](docs/phase-9-search-discovery-recommendations.md), [Phase 10 security, performance & production readiness](docs/phase-10-security-performance-production-readiness.md), [Phase 11 final integration & release validation](docs/phase-11-final-integration-release-validation.md) and [Backend API](#backend-api-phases-1-11).
 
 ---
 
 ## Features
 
 ### Public pages
-- **Home** — hero section, stats bar and a **Browse by category** section. Clicking a category opens the Courses page with that category already ticked in the filter sidebar.
-- **Courses** — course catalog with search, sorting, and sidebar filters (category, level, price).
-- **Course detail** — overview, curriculum, reviews and Q&A tabs. Enrolled students see **Go to course** instead of **Enroll now**.
-- **About** and **Q&A** pages.
+- **Home** — hero section, stats bar and a **Browse by category** section loaded from the API with published course counts. Clicking a category opens the Courses page with that category filter already selected.
+- **Courses** — API-backed published course catalog with debounced search and live suggestions from published courses/categories, sorting (relevance, newest, top rated, popularity, price, title), sidebar filters (category, level, price range, free/paid, minimum rating), pagination and loading/error/empty states.
+- **Course detail** — API-backed overview, curriculum, reviews and Q&A tabs with ordered modules and lessons, plus related published courses ranked by real shared attributes (category, level, instructor) with loading/empty/error/retry states. Reviews show server-calculated rating summaries; enrolled students can submit, edit and delete their own review, ask/edit/delete their own questions and read instructor answers. Signed-in students can enroll in published free courses and continue the player when enrolled; published paid courses link to secure checkout (`/checkout?course=<courseId>`). The legacy `/courses/coursename` route still opens preserved localStorage course selections.
+- **About** and API-backed public **Q&A** pages (published-course selector, search, public answers and pagination).
 - Fully **responsive**: phone, tablet and desktop, with a hamburger menu on small screens.
 
 ### Students
 - Sign up / log in, and stay logged in after a refresh.
-- Enroll in free or paid courses (demo checkout, no real payment).
-- **Course player**:
-  - Embedded **YouTube** video for each lesson.
-  - Quizzes and assignments.
-  - Previous / Next navigation, and the course resumes at your first unfinished item.
-  - Working **Notes**, **Resources** and **Discussion** tabs for each lesson.
-  - Progress bar, module roadmap and a "course completed" message.
-- Dashboard with progress on every course and a **Certificates** tab for finished courses.
+- **API-backed student dashboard**: own enrollments, server-calculated progress, API-issued certificates (view details, authenticated PDF download and public verification links), loading/error/empty states and retry, with course cards opening the API player. The overview tab also shows **recommended published courses** derived from the student's own enrollments and lesson completions, clearly falling back to general recommendations based on real popularity/ratings when the student has no activity. The **Orders** tab (`/student?tab=orders`) lists order history with amounts, coupons, payment status, status refresh, pending-order cancellation and paid-course player links.
+- **API-backed course player** (`/courseplayer?course=<courseId>`): video, article and link lessons; mark complete/incomplete; roadmap and progress from the server; personal lesson notes CRUD; lesson discussions with owned-comment edit/delete.
+- **Secure paid checkout**: server-calculated prices, discounts and totals; coupon preview/application; immutability and idempotency; pending/success/failure/cancelled order states. No card numbers, CVV or payment credentials are collected or stored in the browser, and no fake success is shown. Only the sandbox/test payment adapter exists, and paid enrollment is granted only after a verified signed webhook payment event.
+- Legacy localStorage-only flows (legacy free-course enrollment, quizzes/assignments, demo course records and `LegacyCoursePlayer`) remain preserved and are not connected to API enrollment or payments; legacy paid browser-only courses cannot be purchased through secure checkout.
 
 ### Instructors
-- Create courses in four steps: **Basics → Curriculum → Pricing → Publish**.
-- Add a thumbnail (compressed automatically so it doesn't fill browser storage).
-- Build modules containing lessons, quizzes and assignments.
-- For every lesson, paste a **YouTube link** with a live preview. Only the link is stored, never the video file. An optional resource link can also be added.
-- Dashboard listing their courses and students.
+- **API-backed course wizard** in four steps: **Basics → Curriculum → Pricing → Publish**.
+- Choose a category from API reference data, upload/pick a thumbnail (compressed automatically), and save as draft or publish.
+- Add, edit, delete and reorder **modules and lessons**. Lessons support **Video**, **Article** and **Link** content with validation, plus an optional resource link.
+- **Instructor dashboard** lists only your own API courses (including drafts), with status badges, module/lesson counts, edit, publish/unpublish and delete actions. A **Q&A** tab lists questions from owned courses and supports posting, editing and deleting answers.
+- Existing modules/lessons can be managed from `/instructor/courses/:courseId/edit`. Legacy quizzes/assignments remain only in the preserved localStorage student data.
 
 ### Admins
-- Overview statistics.
-- Manage (remove) students, instructors and courses.
+- **API-backed admin console** with real database statistics: users by role and status, courses by status, enrollments, orders, payment statuses, verified revenue from succeeded payments only, and recent platform activity.
+- **Users**: paginated search, role/status filters, sorting, detail inspection, and confirmed activate/deactivate controls. Admins cannot deactivate their own account, and deactivation revokes the account's sessions without deleting history.
+- **Courses**: view all courses including drafts, inspect curriculum (modules/lessons), publish/unpublish, and moderate course content; publication rules remain enforced by the API.
+- **Categories**: create, view, edit, search and delete categories; deletion is blocked while courses depend on a category.
+- **Orders**: read-only order and payment inspection with transaction/payment-event details; administrators cannot create, cancel, or mark payments/orders successful. Financial records are never deleted.
+- Legacy localStorage admin flows are preserved in their original providers but are no longer used by the admin dashboard.
+
+### Notifications
+- **In-app notifications** for all active signed-in roles: event-driven notifications are persisted in MySQL for enrollment confirmation, successful/failed/cancelled payments, order cancellation, course publication/unpublication/moderation, new course questions, instructor answers, certificate issuance and admin account status changes. Retried webhooks/operations never create duplicates.
+- The **navbar bell** shows the unread count (refreshed by 30-second polling and local change events) and a responsive recent-notifications dropdown with mark-read, mark-all-read and safe destination navigation.
+- The **`/notifications` page** lists only your own notifications with read/unread indicators, All/Unread/Read filters, pagination, mark-read, mark-all-read, delete, feedback and loading/empty/error states, navigating to the relevant course, player, Q&A, order, certificate or dashboard tab.
+- **Optional email notifications** are opt-in and off by default; they are attempted only when `NOTIFICATIONS_EMAIL_ENABLED=true` and a real Laravel mail transport is configured, and in-app notifications always work independently.
 
 ### Access control
-`/student`, `/instructor`, `/admin`, `/newCourse`, `/checkout` and `/courseplayer` redirect to the login page if you are not signed in with the right role.
+`/student`, `/instructor`, `/admin`, `/newCourse`, `/instructor/courses/:courseId/edit`, `/checkout`, `/courseplayer` and `/notifications` redirect to the login page if you are not signed in with the right role. API routes enforce the same roles server-side and notification access is restricted to the owning account.
 
 ---
 
-## Getting started
+## Architecture
 
-**Requirements:** Node.js 20.19 or newer, and npm.
+- **React frontend (`src/`):** React 19 + React Router 7 + Vite single-page app. Shared context providers (`src/Context/`) manage authenticated session state, catalog data, notifications and role-aware views; feature components/pages call typed API helpers in `src/services/` through `src/services/apiClient.js`. The foundation API base URL comes from `src/config/env.js`.
+- **Laravel REST API (`lms-api/`):** Laravel 13 API with routes under `/api/v1` (`lms-api/routes/api.php`). Controllers coordinate Form Requests for validation, policies/Gates for role and ownership checks, domain services for transactional business rules, and API Resources for safe response shaping. Responses use the consistent `{ success, message, data }` envelope.
+- **Data and auth:** MySQL stores users, courses/modules/lessons, enrollments/completions, notes/discussions, coupons/orders/payments/payment events, reviews/questions/answers, certificates and notifications. Authentication uses Laravel Sanctum bearer tokens kept in browser `sessionStorage` (`lms.auth.token`); roles are `student`, `instructor` and `admin`. There are no seeded users, demo courses or default admin credentials.
+- **Background work and documents:** queued notification emails use Laravel's queue; the scheduler prunes expired Sanctum tokens daily; certificate PDFs are rendered server-side with `barryvdh/laravel-dompdf`.
+- **Payments:** sandbox/test adapter only. Paid checkout creates a pending order/payment and grants enrollment only after a correctly signed server webhook; no live payment provider, card storage or real charges exist.
+
+---
+
+## Installation and local setup
+
+**Requirements:** Node.js 20.19 or newer, npm, PHP 8.3+, Composer and MySQL 8.x for the backend.
 
 ```bash
 # 1. Install dependencies
 npm install
 
-# 2. Start the development server
+# 2. Optional: point the frontend at the local Laravel API
+#    (when unset, VITE_API_BASE_URL falls back to the same-origin /api/v1)
+cp .env.example .env.local
+
+# 3. Start the development server
 npm run dev
 ```
 
 Then open the address shown in the terminal (usually `http://localhost:5173`).
+
+Backend setup is in the [Backend API](#backend-api-phases-1-11) section below (copy `lms-api/.env.example` to `lms-api/.env`, install Composer dependencies, create the database, run migrations and seed reference categories only).
 
 ### Other scripts
 
@@ -67,26 +89,162 @@ Then open the address shown in the terminal (usually `http://localhost:5173`).
 
 ---
 
-## Default admin account
+## Backend API (Phases 1-11)
 
-An admin account is created automatically the first time the app runs:
+A separate Laravel API lives in [`lms-api/`](lms-api/) with a MySQL database and a versioned `/api/v1` API. Authentication, catalog/detail, instructor course/module/lesson management, student enrollment/learning/notes/discussions, paid-course commerce with sandbox payment webhooks, course reviews/Q&A, completion-verified PDF certificates, admin platform management, in-app/optional email notifications and search/discovery/recommendations are integrated into the React app. Phase 11 validated the integrated journeys with isolated test data and fixed the verified frontend authentication form usability/accessibility issue; see [Phase 11](docs/phase-11-final-integration-release-validation.md).
 
-| Email | Password |
-| --- | --- |
-| `admin@lms.com` | `admin123` |
+- Frontend architecture: React 19 + React Router 7 + Vite; context providers in `src/Context/`, API helpers in `src/services/`, screens in `src/Pages/` and `src/Components/`.
+- Backend: Laravel 13 + Sanctum (bearer tokens) + MySQL (`lms_db`); controllers, Form Requests, policies, services and resources in `lms-api/app/`, versioned routes in `lms-api/routes/api.php`
+- Health check: `GET http://127.0.0.1:8000/api/v1/health`
+- Auth endpoints: `POST /api/v1/register`, `POST /api/v1/login`, `POST /api/v1/logout`, `GET /api/v1/user`
+- In-app notifications (any active authenticated role, own records only): `GET /api/v1/notifications` (filter `all|unread|read`, `per_page`, `page`), `GET /api/v1/notifications/unread-count`, `POST /api/v1/notifications/{notification}/read`, `POST /api/v1/notifications/read-all`, `DELETE /api/v1/notifications/{notification}`; other accounts' notifications return `403`
+- Admin-only platform management (`role:admin` + policies): `GET /api/v1/admin/dashboard`, `GET /api/v1/admin/users`, `GET /api/v1/admin/users/{user}`, `PATCH /api/v1/admin/users/{user}/status`, `GET /api/v1/admin/courses`, `GET /api/v1/admin/courses/{course}`, `PATCH /api/v1/admin/courses/{course}/status`, `PATCH /api/v1/admin/courses/{course}`, `GET/POST /api/v1/admin/categories`, `GET/PUT/DELETE /api/v1/admin/categories/{category}`, and read-only `GET /api/v1/admin/orders` and `GET /api/v1/admin/orders/{order}` (no admin write routes for orders or payments)
+- Public catalog (published courses only): `GET /api/v1/categories`, `GET /api/v1/courses` (search across title/description/instructor/category; filters for category, level, price range, free/paid and minimum rating; sorting by relevance/newest/oldest/rating/popularity/price/title; pagination), `GET /api/v1/courses/{course}` (public curriculum metadata omits paid lesson `contentUrl`/`contentBody`/`resourceUrl` fields; those are returned only in enrolled student content and instructor management responses), `GET /api/v1/search/suggestions?q=&limit=` (real published course/category suggestions) and `GET /api/v1/courses/{course}/related?limit=` (related published courses with real `matchReasons`; drafts return `404`)
+- Instructor management (`role:instructor` + ownership policies): `GET/POST /api/v1/instructor/courses`, `GET/PUT/DELETE /api/v1/instructor/courses/{course}`, plus nested module and lesson CRUD and reorder endpoints
+- Student enrollment/learning (`role:student`): `POST /api/v1/courses/{course}/enroll` (published free courses only), `GET /api/v1/student/enrollments`, `GET /api/v1/student/enrollments/{enrollment}`, `GET /api/v1/student/dashboard`, `GET /api/v1/student/recommendations?limit=` (personalized from own enrollments/completions, or explicitly general fallback), `GET /api/v1/student/courses/{course}/content`, `GET /api/v1/student/courses/{course}/progress`, `POST|DELETE /api/v1/student/lessons/{lesson}/complete`, lesson notes CRUD and course discussion comment CRUD
+- Student commerce (`role:student`, own orders only): `POST /api/v1/checkout` (published paid courses, optional coupon code and idempotency key), `POST /api/v1/student/coupons/validate` (server-side preview, no reservation), `GET /api/v1/student/orders`, `GET /api/v1/student/orders/{order}`, `POST /api/v1/student/orders/{order}/cancel`; amounts are integer cents with explicit currency, and discounts/totals are always calculated server-side
+- Payment webhooks (public, signature-verified): `POST /api/v1/payments/webhooks/{provider}`. Only the sandbox/test provider is implemented (`PAYMENT_PROVIDER=sandbox` plus `PAYMENT_SANDBOX_WEBHOOK_SECRET`); live payments are disabled and paid checkout returns `503` when no provider is configured. Verified `payment.succeeded` creates enrollment once; failures/cancellations grant no access.
+- Reviews and Q&A: public `GET /api/v1/courses/{course}/reviews` and `GET /api/v1/courses/{course}/questions` (published courses only); enrolled students can `POST /api/v1/student/courses/{course}/reviews`, `PUT|DELETE /api/v1/student/reviews/{review}`, `POST /api/v1/student/courses/{course}/questions` and `PUT|DELETE /api/v1/student/questions/{question}`; owning instructors (`role:instructor`) can `GET /api/v1/instructor/questions`, `POST /api/v1/instructor/questions/{question}/answers` and `PUT|DELETE /api/v1/instructor/answers/{answer}`
+- Certificates (`role:student`, own records only): `GET /api/v1/student/certificates` (issues eligible certificates after server-verified completion), `GET /api/v1/student/certificates/{certificate}`, `GET /api/v1/student/certificates/{certificate}/download` (PDF); public verification `GET /api/v1/certificates/verify/{verificationCode}` returns only public certificate fields
+- Frontend API config: copy `.env.example` to `.env.local` and set `VITE_API_BASE_URL` if the API is not same-origin (for example `http://127.0.0.1:8000/api/v1` for local Vite development); when unset it falls back to the same-origin `/api/v1`. Do not put secrets in `VITE_*` variables because they are bundled into the client.
+- Client helpers: `src/services/apiClient.js`, `src/services/authApi.js`, `src/services/courseApi.js`, `src/services/learningApi.js`, `src/services/commerceApi.js`, `src/services/communityApi.js`, `src/services/adminApi.js`, `src/services/notificationApi.js`
 
-Students and instructors create their own accounts on the **Sign up** page.
+See [`docs/phase-1-foundations.md`](docs/phase-1-foundations.md) for foundational setup/API conventions, [`docs/phase-2-authentication.md`](docs/phase-2-authentication.md) for auth architecture, roles, token lifecycle, admin provisioning, legacy localStorage handling, and testing, [`docs/phase-3-course-management.md`](docs/phase-3-course-management.md) for catalog/instructor schema, publication rules and frontend integration, [`docs/phase-4-enrollment-learning.md`](docs/phase-4-enrollment-learning.md) for enrollment/learning schema, access rules, progress calculation and verification, [`docs/phase-5-commerce-payments.md`](docs/phase-5-commerce-payments.md) for the commerce schema, coupon rules, order/payment lifecycle, sandbox provider/webhook signing, security decisions and verification, [`docs/phase-6-reviews-qa-certificates.md`](docs/phase-6-reviews-qa-certificates.md) for reviews/Q&A/certificate schema, eligibility rules, PDF generation, public verification and testing, and [`docs/phase-7-admin-platform-management.md`](docs/phase-7-admin-platform-management.md) for admin schema, authorization, dashboard statistics, user/course/category/order management rules and verification, and [`docs/phase-8-notifications-communication.md`](docs/phase-8-notifications-communication.md) for notification schema, event hooks, duplicate prevention, API/UI behavior, optional email configuration and verification, and [`docs/phase-9-search-discovery-recommendations.md`](docs/phase-9-search-discovery-recommendations.md) for search/filter/sort/suggestion rules, related-course ranking, recommendation signals/fallbacks, API/UI behavior, indexes and verification, and [`docs/phase-10-security-performance-production-readiness.md`](docs/phase-10-security-performance-production-readiness.md) for the Phase 10 audit findings, security hardening, token expiry/rate limits, queued email retry behavior, dependency remediation and production checklist, and [`docs/phase-11-final-integration-release-validation.md`](docs/phase-11-final-integration-release-validation.md) for the Phase 11 integration audit, verified frontend fix, isolated live HTTP smoke test, release checks and final release-readiness assessment.
+
+```bash
+# Backend (from lms-api/)
+composer install
+cp .env.example .env
+php artisan key:generate
+php artisan migrate
+php artisan db:seed        # seeds reference categories only (no users/courses)
+php artisan serve --host=127.0.0.1 --port=8000
+```
+
+### Production readiness (Phase 10)
+
+- Configure production environment values in `lms-api/.env` per the checklist in [`lms-api/.env.example`](lms-api/.env.example): `APP_ENV=production`, `APP_DEBUG=false`, `LOG_LEVEL=warning`, HTTPS-aware CORS/frontend URLs, and restricted session/cookie settings.
+- Bearer tokens expire after `SANCTUM_EXPIRATION_MINUTES` (default 7 days / `10080`) and expired tokens are pruned by the daily `sanctum:prune-expired` scheduled command.
+- API rate limits are configured with `THROTTLE_AUTH_PER_MINUTE`, `THROTTLE_PUBLIC_PER_MINUTE`, `THROTTLE_CERTIFICATE_PER_MINUTE`, `THROTTLE_WEBHOOK_PER_MINUTE` and `THROTTLE_AUTHENTICATED_PER_MINUTE`; 429 responses use the standard JSON envelope.
+- Run `php artisan queue:work` under a supervisor/process manager and schedule `php artisan schedule:run` every minute (cron or `schedule:work`) so queued emails retry (3 attempts with backoff) and expired tokens are pruned. Public course detail never returns paid lesson content fields.
+- Run the audit and verification checks documented in [Phase 10](docs/phase-10-security-performance-production-readiness.md): backend `php artisan test`, `composer audit`, frontend `npm run lint`, `npm run build` and `npm audit`.
+
+### Environment configuration
+
+- **Frontend:** copy `.env.example` to `.env.local` and set only the public `VITE_API_BASE_URL` (for example `http://127.0.0.1:8000/api/v1`; if unset, the app uses the same-origin `/api/v1`). Vite variables are included in client bundles, so never put secrets in `VITE_*`. The browser stores only the bearer token in `sessionStorage` under `lms.auth.token`.
+- **Backend:** copy `lms-api/.env.example` to `lms-api/.env`, then configure `APP_*`, MySQL (`DB_*`), `CORS_ALLOWED_ORIGINS`, `FRONTEND_URL`, `SANCTUM_EXPIRATION_MINUTES`, throttle limits, `COMMERCE_CURRENCY`, and optional sandbox/notification settings. Run `php artisan key:generate` locally. `.env` files are gitignored and must not be committed.
+- **Paid checkout:** set `PAYMENT_PROVIDER=sandbox` and a long random `PAYMENT_SANDBOX_WEBHOOK_SECRET` to test the sandbox adapter; leave `PAYMENT_PROVIDER` empty to disable paid checkout (`503`). No live payment provider is implemented.
+
+### Migrations, queue and scheduler
+
+- Schema changes use standard Laravel migrations in `lms-api/database/migrations/`; run `php artisan migrate` locally or `php artisan migrate --force` during a controlled deployment. Never reset, truncate or seed over existing production data. `php artisan db:seed` only seeds the six reference categories via `CategorySeeder` and creates no users, courses or demo data.
+- Run `php artisan queue:work` under a supervisor/process manager for queued email delivery and `php artisan schedule:run` every minute (cron) or `php artisan schedule:work`. The scheduled daily `sanctum:prune-expired --hours=24` removes expired bearer tokens.
+- Provision administrators only with `php artisan admin:create`; no administrator account or credentials are seeded.
+- See [Phase 11](docs/phase-11-final-integration-release-validation.md) and [Phase 10](docs/phase-10-security-performance-production-readiness.md) for the production deployment checklist (HTTPS, `APP_ENV=production`, `APP_DEBUG=false`, restricted CORS, real SMTP, queue worker/scheduler).
+
+### Testing and verification commands
+
+```bash
+# Frontend (repository root)
+npm run lint
+npm run build
+npm audit
+
+# Backend (from lms-api/)
+php artisan test
+composer audit
+php artisan migrate:status
+php artisan schedule:list
+php artisan route:list
+```
+
+---
+
+## Accounts and admin provisioning
+
+- Students and instructors create their own accounts on the **Sign up** page; public registration can never create an admin.
+- No default/demo admin account is seeded. Create an administrator securely from `lms-api/`:
+
+```bash
+php artisan admin:create
+```
+
+The command asks for the admin details and a hidden password/confirmation. No credentials are hardcoded in the backend.
 
 ---
 
 ## Try it out
 
-1. **Sign up as an instructor** and open **+ New course**.
-2. Fill in the basics (title, category, level, overview, thumbnail, date).
-3. In **Curriculum**, add a module, then add a lesson and paste a YouTube link such as `https://www.youtube.com/watch?v=dQw4w9WgXcQ`. Add a quiz or assignment if you like, then **Save Module**.
-4. Set the price in **Pricing**, then publish from **Publish**.
-5. **Log out**, then **sign up as a student**.
-6. Go to **Courses**, open the course, click **Enroll now**, and start learning.
+### Instructor course management (API)
+
+1. Start the Laravel API, run `php artisan migrate` and `php artisan db:seed` (categories only), and start the frontend.
+2. **Sign up as an instructor** and open **+ New course** from `/instructor`.
+3. Fill in the basics (title, category, level, overview, thumbnail, start date).
+4. In **Curriculum**, add a module, then add lessons with a type:
+   - **Video** — paste a video URL (YouTube links show a live preview), e.g. `https://www.youtube.com/watch?v=dQw4w9WgXcQ`.
+   - **Article** — enter article content.
+   - **Link** — paste a full `http(s)` URL.
+   You can reorder or remove modules and lessons.
+5. Set Free/Paid price in **Pricing**, then **Save draft** or **Publish course** from **Publish**. Publishing requires complete course details and at least one lesson in every module.
+6. Edit the course later from **My courses** (`/instructor/courses/:courseId/edit`); draft courses stay hidden from the public catalog until published.
+7. Open **Courses** to see published API courses and course detail with ordered curriculum.
+
+### Student enrollment and learning (API)
+
+1. Sign up or log in as a **student**, then open a published API course from **Courses**.
+2. **Free courses:** click **Enroll now** on the course detail page. **Paid courses:** click **Buy now** to open secure checkout (`/checkout?course=<courseId>`).
+3. In the player, switch lessons, mark them complete/incomplete, and watch the server-calculated progress and roadmap update.
+4. Use the **Notes** tab to add, edit or delete your personal lesson notes; use **Discussion** to post lesson comments and edit/delete only your own comments.
+5. Open **Dashboard → My Courses/Certificates/Orders** from the student dashboard to see enrollments, real certificates (view details, download the PDF and open public verification) and order history.
+
+### Reviews, Q&A and certificates (API)
+
+1. As an enrolled student, open a published course and use the **Reviews** tab to submit one review (1–5 rating plus content), then edit or delete your own review. The course header shows the server-calculated average rating and review count.
+2. Use the **Q&A** tab to ask a question, edit/delete your own question and read instructor answers. The public `/QandA` page lets anyone browse questions by published course and search within the loaded questions.
+3. Instructors open **Dashboard → Q&A** to see questions from their own courses, post answers, and edit or delete their own answers.
+4. Complete every lesson in a course. When the final required lesson is verified, the API issues one certificate per enrollment (never from client-side progress). The student **Certificates** tab lists it with view/download actions.
+5. Open **Verify** in the navbar or `/certificates/verify` to validate a certificate code publicly. Only student name, course title, instructor, completion date, certificate ID and issue date are shown.
+
+### Paid checkout (sandbox provider)
+
+1. Configure the sandbox payment adapter on the API:
+   - `PAYMENT_PROVIDER=sandbox`
+   - `PAYMENT_SANDBOX_WEBHOOK_SECRET=<long random local test secret>` (never commit real secrets)
+   - optional `COMMERCE_CURRENCY=USD` (default)
+   
+   Leave `PAYMENT_PROVIDER` empty to disable paid checkout (`503`). No live provider or real credentials exist.
+2. As a student, open a published paid course, click **Buy now** and optionally apply a coupon (server-calculated preview). Then click **Continue to payment**.
+3. The API creates a pending order and a pending sandbox payment (`sbx_...`) with no hosted checkout URL. The UI shows pending status and never collects or stores card/CVV data.
+4. Deliver a correctly signed `payment.*` webhook to `POST /api/v1/payments/webhooks/sandbox` (payload, signature header and timestamp are documented in [Phase 5 commerce & payments](docs/phase-5-commerce-payments.md)). Only a verified `payment.succeeded` event marks the order paid and creates the enrollment.
+5. Use **Student dashboard → Orders** to see order history, refresh status, cancel pending orders and open the player for paid orders. Failed/cancelled payments grant no access; coupons have no admin UI/API in this phase and must be provisioned in the database.
+
+### Admin platform management (API)
+
+1. Provision an administrator with `php artisan admin:create` in `lms-api/` (no default admin is seeded), then sign in and open `/admin`.
+2. **Overview** shows live counts from persisted records, verified revenue from succeeded payments and recent activity.
+3. **Users** supports search/filter/sort/pagination, detail inspection and safe activate/deactivate. Your own account cannot be deactivated.
+4. **Courses** lists drafts and published courses; inspect curriculum, publish/unpublish and moderate course content.
+5. **Categories** supports create/edit/delete; categories still assigned to courses cannot be deleted.
+6. **Orders** is read-only and shows order, item, payment and payment-event details. There are no admin controls to create or alter financial records.
+
+### In-app notifications (API)
+
+1. Sign in with any active role; the navbar shows a bell with an unread badge once notifications exist.
+2. Trigger activity through the normal flows: enroll in a free course, complete a verified payment webhook, ask/answer a question, receive a certificate, publish/unpublish/moderate a course, or activate/deactivate an account as admin.
+3. Open the bell to preview recent notifications, mark one or all as read, and click through to the relevant course player, Q&A tab, order list, certificates tab or dashboard.
+4. Open **View all notifications** (`/notifications`) for the paginated list with All/Unread/Read filters, read/unread indicators, deletion and retry states.
+5. Optional email: only when `NOTIFICATIONS_EMAIL_ENABLED=true` in `lms-api/.env` **and** a real mailer (for example SMTP with credentials) is configured will email be attempted; with the defaults no email is sent.
+
+### Search, discovery and recommendations (API)
+
+1. Open **Courses** and type a term; suggestions load from actual published courses and categories after a short debounce. Selecting a course opens its detail page; selecting a category applies that category filter.
+2. Combine category, level, free/paid or price-range and minimum-rating filters with sorting by relevance, newest, top rated, popularity, price or title; clear filters resets the catalog.
+3. Open a published course detail page and review the **Related courses** section, which shows only published courses ranked by shared category/level/instructor with real reason badges.
+4. Sign in as a student and open the dashboard overview to see **Recommended for you**. Recommendations use only that student's enrollments and lesson completions and exclude courses already enrolled; students with no activity see an explicit general fallback based on real popularity/ratings.
+
+### Legacy localStorage demo
+
+Preserved legacy localStorage data and legacy-only flows (`Courses`, `CourseProgress`, `LessonNotes`, `Discussions`, `ViewingCourseIndex`, legacy free-course enrollment and quizzes/assignments) remain untouched. Opening `/courseplayer` without a `?course=` query param uses the legacy player against legacy localStorage records; API courses never read or write those keys. A legacy paid browser-only course opened in `/checkout` is marked as not purchasable through secure checkout, and no payment is simulated.
 
 **Supported video links:** `youtube.com/watch?v=…`, `youtu.be/…`, `youtube.com/embed/…`, `youtube.com/shorts/…` and `youtube.com/live/…`. A start time such as `?t=1m30s` is respected. Some videos have embedding turned off by their owner; the player shows a "Watch it on YouTube" link for those.
 
@@ -102,21 +260,29 @@ src/
 ├── assets/                  Images and logo
 ├── utils/
 │   ├── youtube.js           YouTube link parsing and embed URLs
+│   ├── image.js             Thumbnail compression helper
+│   ├── money.js             Currency (integer cents) and date formatting
+│   ├── status.js            Status label formatting
 │   └── courseHelpers.js     Shared course helper functions
 ├── Context/                 State management (React Context)
-│   ├── CourseProvider.jsx   Courses, filters, progress, notes, comments
-│   ├── StudentProvider.jsx  Student accounts and session
+│   ├── AuthProvider.jsx     API authentication and token session state
+│   ├── CatalogProvider.jsx  API catalog, debounced search/suggestions, filters, sorting, pagination
+│   ├── CourseProvider.jsx   Preserved legacy localStorage courses/progress/notes/comments
+│   ├── StudentProvider.jsx  Student form state, legacy lists, role profile
 │   ├── InstructorProvider.jsx
 │   ├── AdminProvider.jsx
-│   └── UserProvider.jsx     Login/signup tab selection
+│   └── UserProvider.jsx     Login/signup tab selection and API calls
+├── services/                Shared API client, auth/course/learning/commerce/reviews-Q&A-certificates/admin helpers
+├── config/                  Frontend environment config
 ├── Pages/                   Home, Courses, About, Q&A
 └── Components/
-    ├── Navbar, HeroSection, Linebar, FeaturedCourses (categories),
+    ├── Navbar, HeroSection, Linebar, FeaturedCourses (API categories),
     │   BlueBar, Footer
-    ├── CourseSidebar, CoursesList, CourseDetail
+    ├── CourseSidebar, CoursesList, CourseDetail (API-backed with filters/suggestions, free enrollment, reviews, Q&A and related courses)
     ├── Login, Signup, RequireAuth
-    ├── Checkout, CoursePlayer
-    └── StudentDashboard, InstructorDashboard, AdminDashboard, NewCourse
+    ├── Checkout (API-backed paid checkout with coupons/orders, legacy fallback), CoursePlayer (API-backed with ?course=, legacy fallback), LegacyCoursePlayer
+    ├── Certificates (public certificate verification page)
+    └── StudentDashboard (API-backed enrollments, recommendations, certificates and orders), InstructorDashboard (API courses and Q&A), AdminDashboard (API-backed overview, users, courses, categories and read-only orders), NewCourse (API wizard)
 ```
 
 Each component keeps its own `.jsx` and `.css` file side by side.
@@ -125,18 +291,18 @@ Each component keeps its own `.jsx` and `.css` file side by side.
 
 ## How data is stored
 
-Everything is stored in the browser's localStorage under these keys:
+Authentication and API learning/commerce data use the Laravel API. The browser stores only the bearer token in `sessionStorage` (`lms.auth.token`); no passwords, card numbers, CVV or payment credentials are stored by the new flows. Enrollment, progress, lesson completions, personal notes, discussion comments, coupons/redemptions, orders, order item snapshots, payments, verified payment events, course reviews, course questions/answers, issued certificates and in-app notifications for API courses/accounts are stored in MySQL. Legacy account keys and the remaining legacy LMS data stay in the browser's localStorage and are preserved untouched:
 
 | Key | Contents |
 | --- | --- |
-| `Students`, `Instructors`, `Admins` | Registered accounts |
-| `CurrentStudent`, `CurrentInstructor`, `CurrentAdmin` | Email of the logged-in user (keeps you signed in after refresh) |
+| `Students`, `Instructors`, `Admins` | Legacy account data preserved for existing dashboard views (not used for authentication) |
+| `CurrentStudent`, `CurrentInstructor`, `CurrentAdmin` | Legacy session keys preserved but ignored (no auto-login) |
 | `Courses` | All courses, including modules, lesson video links and enrolled students |
 | `CourseProgress` | Completed lessons, quizzes and assignments per student and course |
 | `LessonNotes`, `Discussions` | Student notes and lesson comments |
 | `ViewingCourseIndex` | The course currently open |
 
-To reset the app completely, clear the site's data in your browser (DevTools → Application → Local Storage → Clear).
+To reset browser data completely, clear the site's data in your browser (DevTools → Application → Local Storage → Clear). The backend database is separate.
 
 ---
 
@@ -154,7 +320,9 @@ To reset the app completely, clear the site's data in your browser (DevTools →
 
 This project is a front-end demo, so keep these in mind:
 
-- **No backend or real security.** Passwords are saved as plain text in localStorage, and access control only exists in the browser. Do not use real passwords or personal data.
-- **Data stays on one device and browser.** Browsers allow roughly 5 MB of localStorage, which is why videos are linked rather than uploaded and thumbnails are compressed.
-- **Checkout is a simulation.** No payment is processed.
-- Course progress, notes and comments are stored by the course's position in the list; the app keeps them in sync when a course is deleted.
+- **Authentication, API learning, API commerce, reviews/Q&A, certificates, admin management, in-app notifications and discovery/recommendations are backend-backed; legacy data is still browser-local.** Passwords are hashed in the Laravel database, but legacy plaintext account entries may still exist in old localStorage data and are not migrated/used. API routes enforce roles, account status, enrollment, ownership, certificate ownership, order privacy, notification ownership and admin-only management server-side; do not use real passwords or personal data in legacy localStorage demo data.
+- **Discovery and recommendations are deterministic and built from existing tables.** Search uses SQL `LIKE` matching rather than an external search engine; related courses rank by shared published course attributes; student recommendations use only that student's persisted enrollments and lesson completions and fall back explicitly to general popularity/ratings when no activity exists. No machine-learning model, fabricated ratings or private student signals are used.
+- **Legacy localStorage data stays on one device and browser.** Browsers allow roughly 5 MB of localStorage; legacy courses and legacy-only flows still live there. Legacy course progress, notes and comments are keyed by course position and kept in sync when a legacy course is deleted.
+- **Payments are sandbox-only.** Paid API checkout uses a clearly separated sandbox/test payment adapter (`PAYMENT_PROVIDER=sandbox` + `PAYMENT_SANDBOX_WEBHOOK_SECRET`) that completes only after a correctly signed server webhook; no live provider, SDK, hosted checkout page, real charges or credentials are included. Without a configured provider, paid checkout returns `503` while free courses remain enrollable. Coupons have no admin UI/API and are provisioned in the database. Legacy paid browser-only courses cannot be purchased through secure checkout.
+- **Notifications are in-app by default; email is optional and unconfigured by default.** In-app notifications poll every 30 seconds plus refresh on local actions (no websocket/broadcast driver is added). Email is attempted only when explicitly enabled and a real mail transport exists; with the default `log` mailer or missing credentials nothing is delivered and nothing is reported as sent. No real SMTP delivery is verified in this repository.
+- **Legacy quizzes/assignments are not API-backed**; API courses support video, article and link lessons.

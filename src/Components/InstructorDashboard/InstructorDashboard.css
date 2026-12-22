@@ -197,3 +197,232 @@ margin-top: 20px;
         gap: 6px;
     }
 }
+
+/* ---------- API-backed course management additions ---------- */
+.instructorDashboard .instCourses .courseRow{
+    align-items: flex-start;
+    gap: 14px;
+}
+
+.instructorDashboard .courseInfo{
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.instructorDashboard .courseActions{
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.instructorDashboard .courseActions button,
+.instructorDashboard .stateBtn{
+    padding: 6px 10px;
+    border: 1px solid #DCE6F0;
+    border-radius: 10px;
+    background-color: white;
+    color: #1F3A5F;
+    cursor: pointer;
+    font-size: 14px;
+}
+
+.instructorDashboard .courseActions button:hover:not(:disabled),
+.instructorDashboard .stateBtn:hover{
+    background-color: #DCE6F0;
+}
+
+.instructorDashboard .courseActions button:disabled{
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.instructorDashboard .courseActions button.danger{
+    color: #A5301F;
+}
+
+.instructorDashboard .statusBadge{
+    display: inline-block;
+    margin-left: 8px;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 13px;
+    background-color: #DCE6F0;
+    color: #1F3A5F;
+}
+
+.instructorDashboard .statusBadge.published{
+    background-color: #DDEFE4;
+    color: #1F5E3A;
+}
+
+.instructorDashboard .actionError{
+    color: #A5301F;
+    background-color: #FDF3F1;
+    border: 1px solid #E8B4AA;
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-top: 10px;
+}
+
+.instructorDashboard .listState{
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+/* ---------- Phase 6: instructor Q&A management ---------- */
+.instructorDashboard .actionSuccess{
+    color: #1F5E3A;
+    background-color: #DDEFE4;
+    border: 1px solid #B7DFC7;
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-top: 10px;
+}
+
+.instructorDashboard .qaWrapper{
+    gap: 14px;
+}
+
+.instructorDashboard .qaList{
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.instructorDashboard .qaCard{
+    border: 1px solid #DCE6F0;
+    border-radius: 10px;
+    padding: 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    background-color: white;
+}
+
+.instructorDashboard .qaMeta{
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px;
+    color: #9AA3AF;
+    font-size: 13px;
+}
+
+.instructorDashboard .qaCard h4{
+    color: #1F3A5F;
+    font-size: 17px;
+}
+
+.instructorDashboard .qaQuestionContent,
+.instructorDashboard .qaAnswerContent{
+    color: #5B6472;
+    font-size: 15px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.instructorDashboard .qaAnswers{
+    border-top: 1px solid #DCE6F0;
+    padding-top: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.instructorDashboard .qaAnswersTitle{
+    color: #1F3A5F;
+    font-weight: 600;
+    font-size: 14px;
+}
+
+.instructorDashboard .qaMuted{
+    color: #5B6472;
+    font-size: 14px;
+}
+
+.instructorDashboard .qaAnswer{
+    background-color: #F7F9FB;
+    border: 1px solid #DCE6F0;
+    border-radius: 8px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.instructorDashboard .qaAnswerMeta{
+    color: #1F3A5F;
+    font-size: 13px;
+}
+
+.instructorDashboard .qaAnswerForm{
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 4px;
+}
+
+.instructorDashboard .qaAnswerForm textarea{
+    border: 1px solid #DCE6F0;
+    border-radius: 8px;
+    padding: 9px 10px;
+    font-size: 14px;
+    color: #1F3A5F;
+    font-family: inherit;
+    resize: vertical;
+    min-height: 70px;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.instructorDashboard .qaButtonRow{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+}
+
+.instructorDashboard .qaButtonRow button{
+    padding: 7px 12px;
+    border: 1px solid #DCE6F0;
+    border-radius: 10px;
+    background-color: white;
+    color: #1F3A5F;
+    cursor: pointer;
+    font-size: 14px;
+}
+
+.instructorDashboard .qaButtonRow button:hover:not(:disabled){
+    background-color: #DCE6F0;
+}
+
+.instructorDashboard .qaButtonRow button:disabled{
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.instructorDashboard .qaAnswerForm .actionError{
+    margin-top: 0;
+    font-size: 14px;
+}
+
+.instructorDashboard .qaPagination{
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin-top: 12px;
+    color: #5B6472;
+    font-size: 14px;
+}
+
+.instructorDashboard .qaPagination .stateBtn{
+    margin-top: 0;
+}

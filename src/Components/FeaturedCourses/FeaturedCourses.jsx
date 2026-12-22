@@ -1,46 +1,52 @@
 import React, { useContext } from 'react'
 import './FeaturedCourses.css'
 import { Link } from 'react-router-dom'
-import { CourseContext } from '../../Context/CourseContext'
-
-// The names must match the category options in NewCourse.jsx and the
-// checkboxes in CourseSidebar.jsx exactly.
-const categories = [
-    { id: 1, icon: "\uD83D\uDCBB", name: "Web Development" },
-    { id: 2, icon: "\uD83D\uDCF1", name: "App Development" },
-    { id: 3, icon: "\uD83C\uDFA8", name: "Graphic Designing" },
-    { id: 4, icon: "\uD83D\uDDC4\uFE0F", name: "Database" },
-    { id: 5, icon: "\uD83D\uDDE3\uFE0F", name: "Speaking Languages" },
-    { id: 6, icon: "\uD83D\uDCC8", name: "Digital Marketing" },
-]
+import { CatalogContext } from '../../Context/CatalogContext'
 
 const FeaturedCourses = () => {
-  const { courses, selectCategoryFilter } = useContext(CourseContext);
-
-  const countFor = (name) => courses.filter((c) => c.basics.category === name).length;
+  const {
+    categories,
+    categoriesLoading,
+    categoriesError,
+    reloadCategories,
+    selectCategoryFilter,
+  } = useContext(CatalogContext);
 
   return (
     <div className='featured'>
-<h2>Browse by category</h2>
-<div className="feature_list">
-    {categories.map((item)=>{
-      const count = countFor(item.name);
-      return (
-  <Link
-    to="/courses"
-    className="list_item"
-    key={item.id}
-    onClick={() => selectCategoryFilter(item.name)}
-  >
-    <span className="icon" aria-hidden="true">{item.icon}</span>
-    <div className="data">
-        <h3>{item.name}</h3>
-        <p>{count} {count === 1 ? "course" : "courses"}</p>
-    </div>
-  </Link>
-      );
-    })}
-</div>
+      <h2>Browse by category</h2>
+      {categoriesLoading ? (
+        <p className="featuredState" style={{ color: "#5B6472", padding: "10px 18px" }}>Loading categories...</p>
+      ) : categoriesError ? (
+        <div className="featuredState" style={{ padding: "10px 18px" }}>
+          <p style={{ color: "#A5301F" }}>{categoriesError}</p>
+          <button type="button" className="featuredRetry" onClick={reloadCategories}>Try again</button>
+        </div>
+      ) : categories.length === 0 ? (
+        <p className="featuredState" style={{ color: "#5B6472", padding: "10px 18px" }}>
+          No categories are available yet.
+        </p>
+      ) : (
+        <div className="feature_list">
+          {categories.map((item) => {
+            const count = Number(item.coursesCount) || 0;
+            return (
+              <Link
+                to="/courses"
+                className="list_item"
+                key={item.slug}
+                onClick={() => selectCategoryFilter(item.slug)}
+              >
+                <span className="icon" aria-hidden="true">{item.icon || "\u{1F4DA}"}</span>
+                <div className="data">
+                  <h3>{item.name}</h3>
+                  <p>{count} {count === 1 ? "course" : "courses"}</p>
+                </div>
+              </Link>
+            );
+          })}
+        </div>
+      )}
     </div>
   )
 }

@@ -6,9 +6,29 @@
    border-right: 0.5px solid #DCE6F0;
 }
 
+.courseSidebar .sidebarHead{
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
 .courseSidebar h2{
     font-weight: 500;
     margin-bottom: 0px;
+}
+
+.courseSidebar .clearFiltersBtn{
+    border: 1px solid #DCE6F0;
+    border-radius: 10px;
+    background-color: white;
+    color: #1F3A5F;
+    padding: 4px 9px;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.courseSidebar .clearFiltersBtn:hover{
+    background-color: #DCE6F0;
 }
 
 .courseSidebar .category{
@@ -18,13 +38,12 @@
      color: #5B6472;
 }
 
-.category h3, .level h3, .price h3{
+.category h3, .level h3, .price h3, .rating h3{
     font-weight: normal;
     margin-bottom: 5px;
-    
 }
 
-.category input, .level input , .price input{
+.category input, .level input, .price input{
     margin-right: 10px;
 }
 
@@ -42,9 +61,53 @@
      color: #5B6472;
 }
 
+.courseSidebar .priceRange{
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 8px;
+}
+
+.courseSidebar .priceRange label{
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    font-size: 13px;
+}
+
+.courseSidebar .priceRange input{
+    width: 115px;
+    margin-right: 0;
+    padding: 5px 7px;
+    border: 1px solid #DCE6F0;
+    border-radius: 8px;
+    color: #1F3A5F;
+    box-sizing: border-box;
+}
+
+.courseSidebar .rating{
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    color: #5B6472;
+}
+
+.courseSidebar .rating select{
+    border: 1px solid #DCE6F0;
+    border-radius: 8px;
+    padding: 5px 7px;
+    background-color: white;
+    color: #1F3A5F;
+}
+
 @media (max-width: 900px){
     .courseSidebar label{
         display: block;
         padding: 3px 0;
+    }
+
+    .courseSidebar .priceRange label{
+        display: flex;
+        padding: 0;
     }
 }

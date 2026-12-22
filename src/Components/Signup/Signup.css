@@ -82,6 +82,22 @@ margin: 0;
     color: #1F3A5F;
 }
 
+.signup .left form{
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.signup .left .btns button{
+    margin-top: 0;
+}
+
+.signup .left .authError{
+    color: #B42318;
+    margin: 6px 0 0;
+    font-size: 14px;
+}
+
 .signup .right{
   padding: 87px 100px;
     background-color: #DCE6F0;
