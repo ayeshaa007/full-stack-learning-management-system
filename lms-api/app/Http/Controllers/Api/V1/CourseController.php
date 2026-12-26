@@ -42,7 +42,7 @@ class CourseController extends Controller
         $courseModel = Course::query()
             ->where('public_id', $course)
             ->where('status', CourseStatus::Published)
-            ->with(['category', 'instructor', 'modules.lessons'])
+            ->with(['category', 'instructor', 'faculty', 'department', 'program', 'semester.academicSession', 'modules.lessons'])
             ->firstOrFail();
 
         return ApiResponse::success(

@@ -32,6 +32,9 @@ class EnrollmentResource extends JsonResource
             'enrolledAt' => $this->enrolled_at?->toISOString(),
             'completedAt' => $this->completed_at?->toISOString(),
             'lastAccessedAt' => $this->last_accessed_at?->toISOString(),
+            'approvalStatus' => $this->approval_status ?? 'approved',
+            'approvedAt' => $this->approved_at?->toISOString(),
+            'decisionNote' => $this->decision_note,
         ];
 
         if ($this->progress !== null) {

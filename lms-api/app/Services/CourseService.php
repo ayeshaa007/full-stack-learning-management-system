@@ -7,6 +7,7 @@ use App\Enums\LessonContentType;
 use App\Models\Course;
 use App\Models\CourseModule;
 use App\Models\Lesson;
+use App\Models\Program;
 use App\Models\User;
 use App\Notifications\CourseModeratedNotification;
 use App\Notifications\CoursePublishedNotification;
@@ -37,6 +38,7 @@ class CourseService
             $course->price_cents = (int) ($data['price_cents'] ?? 0);
             $course->status = CourseStatus::from($data['status'] ?? CourseStatus::Draft->value);
             $course->published_at = null;
+            $this->applyAcademicFields($course, $data, false);
             $course->save();
 
             foreach ($data['modules'] ?? [] as $moduleData) {
@@ -87,6 +89,8 @@ class CourseService
                         : $data[$field];
                 }
             }
+
+            $this->applyAcademicFields($locked, $data, true);
 
             $targetStatus = array_key_exists('status', $data)
                 ? CourseStatus::from($data['status'])
@@ -152,6 +156,40 @@ class CourseService
 
             return $this->loadCourseDetail($locked);
         });
+    }
+
+    /**
+     * Keep the faculty/department in sync with the optional academic program.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function applyAcademicFields(Course $course, array $data, bool $updating): void
+    {
+        if (array_key_exists('program_id', $data)) {
+            $programId = $data['program_id'] !== null ? (int) $data['program_id'] : null;
+            $program = $programId !== null ? Program::query()->with('department')->find($programId) : null;
+
+            $course->program_id = $program?->id;
+            $course->department_id = $program?->department_id;
+            $course->faculty_id = $program?->department?->faculty_id;
+        } elseif (! $updating && array_key_exists('semester_id', $data)) {
+            // No program supplied; keep the existing null academic placement.
+        }
+
+        if (array_key_exists('semester_id', $data)) {
+            $course->semester_id = $data['semester_id'] !== null ? (int) $data['semester_id'] : null;
+        }
+
+        if (array_key_exists('course_code', $data)) {
+            $code = $data['course_code'];
+            $course->course_code = $code !== null && trim((string) $code) !== ''
+                ? strtoupper(trim((string) $code))
+                : null;
+        }
+
+        if (array_key_exists('credit_units', $data)) {
+            $course->credit_units = $data['credit_units'] !== null ? (int) $data['credit_units'] : null;
+        }
     }
 
     private function comparableCourseValue(string $field, mixed $value): mixed
@@ -423,7 +461,7 @@ class CourseService
 
     private function loadCourseDetail(Course $course): Course
     {
-        return $course->fresh(['category', 'instructor', 'modules.lessons']);
+        return $course->fresh(['category', 'instructor', 'faculty', 'department', 'program', 'semester.academicSession', 'modules.lessons']);
     }
 
     private function assertPublishable(Course $course): void

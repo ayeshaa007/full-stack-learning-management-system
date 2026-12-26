@@ -8,6 +8,7 @@ use App\Models\Enrollment;
 use App\Models\Lesson;
 use App\Models\LessonCompletion;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class LearningService
 {
@@ -90,6 +91,7 @@ class LearningService
         return DB::transaction(function () use ($enrollment, $lesson): array {
             $locked = Enrollment::query()->lockForUpdate()->findOrFail($enrollment->id);
             $this->assertLessonBelongsToEnrollment($locked, $lesson);
+            $this->assertPrerequisitesCompleted($locked, $lesson);
 
             $completion = LessonCompletion::query()
                 ->where('enrollment_id', $locked->id)
@@ -187,6 +189,29 @@ class LearningService
 
         if ($dirty) {
             $enrollment->save();
+        }
+    }
+
+    private function assertPrerequisitesCompleted(Enrollment $enrollment, Lesson $lesson): void
+    {
+        $prerequisiteIds = DB::table('lesson_prerequisites')
+            ->where('lesson_id', $lesson->id)
+            ->pluck('prerequisite_lesson_id')
+            ->all();
+
+        if ($prerequisiteIds === []) {
+            return;
+        }
+
+        $completed = LessonCompletion::query()
+            ->where('enrollment_id', $enrollment->id)
+            ->whereIn('lesson_id', $prerequisiteIds)
+            ->count();
+
+        if ($completed < count($prerequisiteIds)) {
+            throw ValidationException::withMessages([
+                'lesson' => 'Complete all prerequisite lessons before marking this lesson complete.',
+            ]);
         }
     }
 

@@ -107,17 +107,17 @@ const CoursesList = () => {
       </div>
 
       {loading ? (
-        <p className="listState" style={{ color: "#5B6472" }}>Loading courses...</p>
+        <p className="listState ui-muted">Loading courses...</p>
       ) : error ? (
         <div className="listState">
-          <p style={{ color: "#A5301F" }}>{error}</p>
+          <p className="catalogError">{error}</p>
           <button type="button" className="stateBtn" onClick={retry}>Try again</button>
         </div>
       ) : (
         <>
           <div className="courses_list">
             {courses.length === 0 ? (
-              <p style={{ color: "#5B6472", gridColumn: "1 / -1" }}>
+              <p className="catalogEmpty ui-muted">
                 {hasActiveFilters ? "No courses match your filters." : "No courses available yet."}
               </p>
             ) : (

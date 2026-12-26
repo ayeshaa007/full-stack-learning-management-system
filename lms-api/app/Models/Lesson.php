@@ -68,4 +68,32 @@ class Lesson extends Model
     {
         return $this->hasMany(DiscussionComment::class);
     }
+
+    /**
+     * Lessons that must be completed before this lesson can be completed.
+     *
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsToMany<Lesson, $this>
+     */
+    public function prerequisites(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
+    {
+        return $this->belongsToMany(
+            Lesson::class,
+            'lesson_prerequisites',
+            'lesson_id',
+            'prerequisite_lesson_id',
+        )->withTimestamps();
+    }
+
+    /**
+     * Lessons that list this lesson as a prerequisite.
+     */
+    public function dependents(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
+    {
+        return $this->belongsToMany(
+            Lesson::class,
+            'lesson_prerequisites',
+            'prerequisite_lesson_id',
+            'lesson_id',
+        )->withTimestamps();
+    }
 }

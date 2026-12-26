@@ -1,9 +1,16 @@
 <?php
 
+use App\Http\Controllers\Api\V1\AcademicStructureController;
+use App\Http\Controllers\Api\V1\AdminAcademicController;
+use App\Http\Controllers\Api\V1\AdminActivityLogController;
+use App\Http\Controllers\Api\V1\AdminAnalyticsController;
+use App\Http\Controllers\Api\V1\AdminCalendarController;
 use App\Http\Controllers\Api\V1\AdminCategoryController;
 use App\Http\Controllers\Api\V1\AdminCourseController;
 use App\Http\Controllers\Api\V1\AdminDashboardController;
+use App\Http\Controllers\Api\V1\AdminEnrollmentController;
 use App\Http\Controllers\Api\V1\AdminOrderController;
+use App\Http\Controllers\Api\V1\AdminPermissionController;
 use App\Http\Controllers\Api\V1\AdminUserController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CategoryController;
@@ -16,18 +23,32 @@ use App\Http\Controllers\Api\V1\CourseReviewController;
 use App\Http\Controllers\Api\V1\DiscussionController;
 use App\Http\Controllers\Api\V1\EnrollmentController;
 use App\Http\Controllers\Api\V1\HealthController;
+use App\Http\Controllers\Api\V1\InstructorAnalyticsController;
+use App\Http\Controllers\Api\V1\InstructorAnnouncementController;
+use App\Http\Controllers\Api\V1\InstructorAssessmentController;
+use App\Http\Controllers\Api\V1\InstructorAssignmentController;
+use App\Http\Controllers\Api\V1\InstructorAttendanceController;
 use App\Http\Controllers\Api\V1\InstructorCourseController;
+use App\Http\Controllers\Api\V1\InstructorGradebookController;
 use App\Http\Controllers\Api\V1\InstructorLessonController;
 use App\Http\Controllers\Api\V1\InstructorModuleController;
+use App\Http\Controllers\Api\V1\InstructorPrerequisiteController;
+use App\Http\Controllers\Api\V1\InstructorQuestionBankController;
 use App\Http\Controllers\Api\V1\InstructorQuestionController;
+use App\Http\Controllers\Api\V1\InstructorResourceController;
+use App\Http\Controllers\Api\V1\InstructorScheduleController;
 use App\Http\Controllers\Api\V1\LearningController;
 use App\Http\Controllers\Api\V1\LessonNoteController;
 use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\OrderController;
 use App\Http\Controllers\Api\V1\PaymentWebhookController;
 use App\Http\Controllers\Api\V1\SearchSuggestionController;
+use App\Http\Controllers\Api\V1\StudentAcademicController;
+use App\Http\Controllers\Api\V1\StudentAssessmentController;
+use App\Http\Controllers\Api\V1\StudentAssignmentController;
 use App\Http\Controllers\Api\V1\StudentDashboardController;
 use App\Http\Controllers\Api\V1\StudentRecommendationController;
+use App\Http\Controllers\Api\V1\StudentResourceController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -50,6 +71,8 @@ Route::middleware('throttle:auth')->group(function () {
 
 // Public catalog (published courses only).
 Route::middleware('throttle:public')->group(function () {
+    Route::get('/academic/structure', [AcademicStructureController::class, 'index'])
+        ->name('api.v1.academic.structure');
     Route::get('/categories', [CategoryController::class, 'index'])->name('api.v1.categories.index');
     Route::get('/courses', [CourseController::class, 'index'])->name('api.v1.courses.index');
     Route::get('/search/suggestions', [SearchSuggestionController::class, 'index'])
@@ -113,10 +136,74 @@ Route::middleware(['auth:sanctum', 'account.active', 'throttle:authenticated'])-
         // Read-only financial records: only GET routes are exposed.
         Route::get('/orders', [AdminOrderController::class, 'index'])->name('orders.index');
         Route::get('/orders/{order}', [AdminOrderController::class, 'show'])->name('orders.show');
+
+        // Academic administration: structure, allocations, approvals,
+        // calendar, role permissions, analytics reports and activity logs.
+        Route::middleware('permission:manage_academics')->group(function () {
+            Route::get('/academic/{resource}', [AdminAcademicController::class, 'index'])
+                ->where('resource', 'faculties|departments|programs|sessions|semesters')
+                ->name('academic.index');
+            Route::post('/academic/{resource}', [AdminAcademicController::class, 'store'])
+                ->where('resource', 'faculties|departments|programs|sessions|semesters')
+                ->name('academic.store');
+            Route::get('/academic/{resource}/{unit}', [AdminAcademicController::class, 'show'])
+                ->where('resource', 'faculties|departments|programs|sessions|semesters')
+                ->name('academic.show');
+            Route::match(['put', 'patch'], '/academic/{resource}/{unit}', [AdminAcademicController::class, 'update'])
+                ->where('resource', 'faculties|departments|programs|sessions|semesters')
+                ->name('academic.update');
+            Route::delete('/academic/{resource}/{unit}', [AdminAcademicController::class, 'destroy'])
+                ->where('resource', 'faculties|departments|programs|sessions|semesters')
+                ->name('academic.destroy');
+            Route::patch('/users/{user}/academic', [AdminAcademicController::class, 'assignUserAcademic'])
+                ->name('users.academic.update');
+        });
+
+        Route::middleware('permission:allocate_courses')->group(function () {
+            Route::match(['post', 'put', 'patch'], '/courses/{course}/allocate', [AdminAcademicController::class, 'allocate'])
+                ->name('courses.allocate');
+        });
+
+        Route::middleware('permission:approve_enrollments')->group(function () {
+            Route::get('/enrollments', [AdminEnrollmentController::class, 'index'])->name('enrollments.index');
+            Route::get('/enrollments/{enrollment}', [AdminEnrollmentController::class, 'show'])->name('enrollments.show');
+            Route::match(['post', 'put', 'patch'], '/enrollments/{enrollment}/decision', [AdminEnrollmentController::class, 'decide'])
+                ->name('enrollments.decide');
+        });
+
+        Route::middleware('permission:manage_calendar')->group(function () {
+            Route::get('/calendar-events', [AdminCalendarController::class, 'index'])->name('calendar.index');
+            Route::post('/calendar-events', [AdminCalendarController::class, 'store'])->name('calendar.store');
+            Route::match(['put', 'patch'], '/calendar-events/{event}', [AdminCalendarController::class, 'update'])
+                ->name('calendar.update');
+            Route::delete('/calendar-events/{event}', [AdminCalendarController::class, 'destroy'])
+                ->name('calendar.destroy');
+        });
+
+        Route::middleware('permission:manage_roles')->group(function () {
+            Route::get('/permissions', [AdminPermissionController::class, 'index'])->name('permissions.index');
+            Route::put('/permissions', [AdminPermissionController::class, 'update'])->name('permissions.update');
+        });
+
+        Route::middleware('permission:view_reports')->group(function () {
+            Route::get('/analytics/overview', [AdminAnalyticsController::class, 'overview'])
+                ->name('analytics.overview');
+            Route::get('/reports/{type}', [AdminAnalyticsController::class, 'report'])
+                ->where('type', 'enrollments|grades|attendance|assessments')
+                ->name('reports.show');
+            Route::get('/reports/{type}/export', [AdminAnalyticsController::class, 'export'])
+                ->where('type', 'enrollments|grades|attendance|assessments')
+                ->name('reports.export');
+        });
+
+        Route::middleware('permission:view_activity')->group(function () {
+            Route::get('/activity-logs', [AdminActivityLogController::class, 'index'])->name('activity.index');
+        });
     });
 
     // Instructor course, module, and lesson management (ownership enforced by policies).
     Route::middleware('role:instructor')->prefix('/instructor')->name('api.v1.instructor.')->group(function () {
+        Route::get('/analytics', [InstructorAnalyticsController::class, 'show'])->name('analytics.show');
         Route::get('/courses', [InstructorCourseController::class, 'index'])->name('courses.index');
         Route::post('/courses', [InstructorCourseController::class, 'store'])->name('courses.store');
         Route::get('/courses/{course}', [InstructorCourseController::class, 'show'])->name('courses.show');
@@ -138,6 +225,91 @@ Route::middleware(['auth:sanctum', 'account.active', 'throttle:authenticated'])-
         Route::post('/questions/{question}/answers', [CourseAnswerController::class, 'store'])->name('questions.answers.store');
         Route::put('/answers/{answer}', [CourseAnswerController::class, 'update'])->name('answers.update');
         Route::delete('/answers/{answer}', [CourseAnswerController::class, 'destroy'])->name('answers.destroy');
+
+        // Assignments, submissions and grading.
+        Route::middleware('permission:manage_assignments')->group(function () {
+            Route::get('/assignments', [InstructorAssignmentController::class, 'index'])->name('assignments.index');
+            Route::post('/courses/{course}/assignments', [InstructorAssignmentController::class, 'store'])->name('assignments.store');
+            Route::get('/assignments/{assignment}', [InstructorAssignmentController::class, 'show'])->name('assignments.show');
+            Route::match(['put', 'patch'], '/assignments/{assignment}', [InstructorAssignmentController::class, 'update'])->name('assignments.update');
+            Route::delete('/assignments/{assignment}', [InstructorAssignmentController::class, 'destroy'])->name('assignments.destroy');
+            Route::get('/assignments/{assignment}/attachment', [InstructorAssignmentController::class, 'attachment'])->name('assignments.attachment');
+            Route::get('/assignments/{assignment}/submissions', [InstructorAssignmentController::class, 'submissions'])->name('assignments.submissions');
+            Route::get('/submissions/{submission}/file', [InstructorAssignmentController::class, 'submissionFile'])->name('submissions.file');
+        });
+        Route::middleware('permission:grade_assignments')->group(function () {
+            Route::match(['post', 'put', 'patch'], '/submissions/{submission}/grade', [InstructorAssignmentController::class, 'grade'])->name('submissions.grade');
+        });
+
+        // Question banks and assessments.
+        Route::middleware('permission:manage_assessments')->group(function () {
+            Route::get('/question-banks', [InstructorQuestionBankController::class, 'index'])->name('question-banks.index');
+            Route::post('/courses/{course}/question-banks', [InstructorQuestionBankController::class, 'store'])->name('question-banks.store');
+            Route::get('/question-banks/{bank}', [InstructorQuestionBankController::class, 'show'])->name('question-banks.show');
+            Route::match(['put', 'patch'], '/question-banks/{bank}', [InstructorQuestionBankController::class, 'update'])->name('question-banks.update');
+            Route::delete('/question-banks/{bank}', [InstructorQuestionBankController::class, 'destroy'])->name('question-banks.destroy');
+            Route::post('/question-banks/{bank}/questions', [InstructorQuestionBankController::class, 'storeQuestion'])->name('questions.store');
+            Route::match(['put', 'patch'], '/questions/{question}', [InstructorQuestionBankController::class, 'updateQuestion'])->name('questions.update');
+            Route::delete('/questions/{question}', [InstructorQuestionBankController::class, 'destroyQuestion'])->name('questions.destroy');
+
+            Route::get('/assessments', [InstructorAssessmentController::class, 'index'])->name('assessments.index');
+            Route::post('/courses/{course}/assessments', [InstructorAssessmentController::class, 'store'])->name('assessments.store');
+            Route::get('/assessments/{assessment}', [InstructorAssessmentController::class, 'show'])->name('assessments.show');
+            Route::match(['put', 'patch'], '/assessments/{assessment}', [InstructorAssessmentController::class, 'update'])->name('assessments.update');
+            Route::delete('/assessments/{assessment}', [InstructorAssessmentController::class, 'destroy'])->name('assessments.destroy');
+        });
+        Route::middleware('permission:grade_assessments')->group(function () {
+            Route::get('/assessments/{assessment}/attempts', [InstructorAssessmentController::class, 'attempts'])->name('assessments.attempts');
+            Route::get('/attempts/{attempt}', [InstructorAssessmentController::class, 'showAttempt'])->name('attempts.show');
+            Route::match(['post', 'put', 'patch'], '/attempts/{attempt}/answers/{answer}/grade', [InstructorAssessmentController::class, 'gradeAnswer'])->name('attempts.answers.grade');
+        });
+
+        // Attendance sessions and marking.
+        Route::middleware('permission:manage_attendance')->group(function () {
+            Route::get('/attendance-sessions', [InstructorAttendanceController::class, 'index'])->name('attendance.index');
+            Route::get('/courses/{course}/attendance', [InstructorAttendanceController::class, 'course'])->name('attendance.course');
+            Route::post('/courses/{course}/attendance-sessions', [InstructorAttendanceController::class, 'store'])->name('attendance.store');
+            Route::get('/attendance-sessions/{session}', [InstructorAttendanceController::class, 'show'])->name('attendance.show');
+            Route::match(['put', 'patch'], '/attendance-sessions/{session}', [InstructorAttendanceController::class, 'update'])->name('attendance.update');
+            Route::delete('/attendance-sessions/{session}', [InstructorAttendanceController::class, 'destroy'])->name('attendance.destroy');
+            Route::match(['post', 'put', 'patch'], '/attendance-sessions/{session}/mark', [InstructorAttendanceController::class, 'mark'])->name('attendance.mark');
+        });
+
+        // Gradebook and course grades.
+        Route::middleware('permission:manage_gradebook')->group(function () {
+            Route::get('/courses/{course}/gradebook', [InstructorGradebookController::class, 'show'])->name('gradebook.show');
+            Route::match(['post', 'put', 'patch'], '/courses/{course}/gradebook/{enrollment}', [InstructorGradebookController::class, 'saveGrade'])->name('gradebook.store');
+        });
+
+        // Course resources and downloads.
+        Route::middleware('permission:upload_resources')->group(function () {
+            Route::get('/courses/{course}/resources', [InstructorResourceController::class, 'index'])->name('resources.index');
+            Route::post('/courses/{course}/resources', [InstructorResourceController::class, 'store'])->name('resources.store');
+            Route::delete('/resources/{resource}', [InstructorResourceController::class, 'destroy'])->name('resources.destroy');
+            Route::get('/resources/{resource}/download', [InstructorResourceController::class, 'download'])->name('resources.download');
+        });
+
+        // Weekly class schedules.
+        Route::middleware('permission:manage_schedules')->group(function () {
+            Route::get('/courses/{course}/schedules', [InstructorScheduleController::class, 'index'])->name('schedules.index');
+            Route::post('/courses/{course}/schedules', [InstructorScheduleController::class, 'store'])->name('schedules.store');
+            Route::match(['put', 'patch'], '/schedules/{schedule}', [InstructorScheduleController::class, 'update'])->name('schedules.update');
+            Route::delete('/schedules/{schedule}', [InstructorScheduleController::class, 'destroy'])->name('schedules.destroy');
+        });
+
+        // Course announcements.
+        Route::middleware('permission:manage_announcements')->group(function () {
+            Route::get('/announcements', [InstructorAnnouncementController::class, 'index'])->name('announcements.index');
+            Route::post('/courses/{course}/announcements', [InstructorAnnouncementController::class, 'store'])->name('announcements.store');
+            Route::match(['put', 'patch'], '/announcements/{announcement}', [InstructorAnnouncementController::class, 'update'])->name('announcements.update');
+            Route::delete('/announcements/{announcement}', [InstructorAnnouncementController::class, 'destroy'])->name('announcements.destroy');
+        });
+
+        // Lesson prerequisites.
+        Route::middleware('permission:manage_curriculum')->group(function () {
+            Route::get('/lessons/{lesson}/prerequisites', [InstructorPrerequisiteController::class, 'index'])->name('prerequisites.index');
+            Route::match(['put', 'post', 'patch'], '/lessons/{lesson}/prerequisites', [InstructorPrerequisiteController::class, 'sync'])->name('prerequisites.sync');
+        });
     });
 
     // Student enrollment, learning, notes and discussions (ownership enforced by policies).
@@ -188,6 +360,38 @@ Route::middleware(['auth:sanctum', 'account.active', 'throttle:authenticated'])-
             Route::get('/certificates', [CertificateController::class, 'index'])->name('certificates.index');
             Route::get('/certificates/{certificate}', [CertificateController::class, 'show'])->name('certificates.show');
             Route::get('/certificates/{certificate}/download', [CertificateController::class, 'download'])->name('certificates.download');
+
+            // Academic workspace, timetable, calendar, performance, attendance and announcements.
+            Route::middleware('permission:view_academics')->group(function () {
+                Route::get('/academics/workspace', [StudentAcademicController::class, 'workspace'])->name('academics.workspace');
+                Route::get('/academics/timetable', [StudentAcademicController::class, 'timetable'])->name('academics.timetable');
+                Route::get('/academics/calendar', [StudentAcademicController::class, 'calendar'])->name('academics.calendar');
+                Route::get('/academics/attendance', [StudentAcademicController::class, 'attendance'])->name('academics.attendance');
+                Route::get('/academics/announcements', [StudentAcademicController::class, 'announcements'])->name('academics.announcements');
+
+                Route::get('/assignments', [StudentAssignmentController::class, 'index'])->name('assignments.index');
+                Route::get('/assignments/{assignment}', [StudentAssignmentController::class, 'show'])->name('assignments.show');
+                Route::get('/assignments/{assignment}/attachment', [StudentAssignmentController::class, 'attachment'])->name('assignments.attachment');
+                Route::get('/submissions/{submission}/file', [StudentAssignmentController::class, 'submissionFile'])->name('submissions.file');
+
+                Route::get('/assessments', [StudentAssessmentController::class, 'index'])->name('assessments.index');
+                Route::get('/assessments/{assessment}', [StudentAssessmentController::class, 'show'])->name('assessments.show');
+
+                Route::get('/resources', [StudentResourceController::class, 'index'])->name('resources.index');
+                Route::get('/resources/{resource}/download', [StudentResourceController::class, 'download'])->name('resources.download');
+            });
+            Route::middleware('permission:view_grades')->group(function () {
+                Route::get('/academics/performance', [StudentAcademicController::class, 'performance'])->name('academics.performance');
+            });
+            Route::middleware('permission:submit_assignments')->group(function () {
+                Route::post('/assignments/{assignment}/submit', [StudentAssignmentController::class, 'submit'])->name('assignments.submit');
+            });
+            Route::middleware('permission:take_assessments')->group(function () {
+                Route::post('/assessments/{assessment}/attempts', [StudentAssessmentController::class, 'startAttempt'])->name('assessments.attempts.start');
+                Route::get('/attempts/{attempt}', [StudentAssessmentController::class, 'showAttempt'])->name('attempts.show');
+                Route::match(['post', 'put', 'patch'], '/attempts/{attempt}/answers', [StudentAssessmentController::class, 'saveAnswer'])->name('attempts.answers.save');
+                Route::post('/attempts/{attempt}/submit', [StudentAssessmentController::class, 'submitAttempt'])->name('attempts.submit');
+            });
         });
     });
 });

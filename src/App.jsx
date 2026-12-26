@@ -24,6 +24,7 @@ import AuthProvider from './Context/AuthProvider';
 import CatalogProvider from './Context/CatalogProvider';
 import CertificateVerify from './Components/Certificates/CertificateVerify';
 import Notifications from './Components/Notifications/Notifications';
+import AcademicProvider from './Context/AcademicProvider';
 
 const App = () => {
   return (
@@ -31,6 +32,7 @@ const App = () => {
               <BrowserRouter>
 
     <AuthProvider>
+    <AcademicProvider>
     <StudentProvider>
       <InstructorProvider>
         <AdminProvider>
@@ -66,6 +68,7 @@ const App = () => {
         </AdminProvider>
       </InstructorProvider>
     </StudentProvider>
+    </AcademicProvider>
     </AuthProvider>
               </BrowserRouter>
 

@@ -49,6 +49,55 @@ class CourseResource extends JsonResource
             ];
         }
 
+        if ($this->relationLoaded('faculty') && $this->faculty !== null) {
+            $data['faculty'] = [
+                'id' => $this->faculty->public_id,
+                'name' => $this->faculty->name,
+                'code' => $this->faculty->code,
+            ];
+        }
+
+        if ($this->relationLoaded('department') && $this->department !== null) {
+            $data['department'] = [
+                'id' => $this->department->public_id,
+                'name' => $this->department->name,
+                'code' => $this->department->code,
+            ];
+        }
+
+        if ($this->relationLoaded('program') && $this->program !== null) {
+            $data['program'] = [
+                'id' => $this->program->public_id,
+                'name' => $this->program->name,
+                'code' => $this->program->code,
+                'degreeType' => $this->program->degree_type,
+            ];
+        }
+
+        if ($this->relationLoaded('semester') && $this->semester !== null) {
+            $data['semester'] = [
+                'id' => $this->semester->public_id,
+                'name' => $this->semester->name,
+                'sequence' => (int) $this->semester->sequence,
+                'session' => $this->semester->relationLoaded('academicSession') && $this->semester->academicSession !== null
+                    ? [
+                        'id' => $this->semester->academicSession->public_id,
+                        'name' => $this->semester->academicSession->name,
+                    ]
+                    : null,
+            ];
+        }
+
+        if ($this->course_code !== null) {
+            $data['courseCode'] = $this->course_code;
+        }
+
+        if ($this->credit_units !== null) {
+            $data['creditUnits'] = (int) $this->credit_units;
+        }
+
+        $data['requiresEnrollmentApproval'] = (bool) ($this->requires_enrollment_approval ?? false);
+
         if ($this->modules_count !== null) {
             $data['modulesCount'] = (int) $this->modules_count;
         }

@@ -23,7 +23,7 @@ class AdminCourseController extends Controller
 
         $filters = $request->validated();
         $query = Course::query()
-            ->with(['category', 'instructor'])
+            ->with(['category', 'instructor', 'faculty', 'department', 'program', 'semester.academicSession'])
             ->withCount(['modules as modules_count', 'lessons as lessons_count', 'enrollments', 'orders']);
 
         if (isset($filters['search']) && is_string($filters['search']) && $filters['search'] !== '') {
@@ -69,7 +69,7 @@ class AdminCourseController extends Controller
     {
         Gate::authorize('adminView', $course);
 
-        $course->load(['category', 'instructor', 'modules.lessons']);
+        $course->load(['category', 'instructor', 'faculty', 'department', 'program', 'semester.academicSession', 'modules.lessons']);
         $course->loadCount(['enrollments', 'orders']);
 
         return ApiResponse::success(

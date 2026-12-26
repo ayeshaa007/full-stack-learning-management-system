@@ -16,4 +16,19 @@ class EnrollmentPolicy
     {
         return $user->isStudent() && $enrollment->user_id === $user->id;
     }
+
+    public function approve(User $user, Enrollment $enrollment): bool
+    {
+        return $user->isAdmin();
+    }
+
+    public function adminViewAny(User $user): bool
+    {
+        return $user->isAdmin();
+    }
+
+    public function adminView(User $user, Enrollment $enrollment): bool
+    {
+        return $user->isAdmin();
+    }
 }

@@ -30,13 +30,15 @@ class EnrollmentController extends Controller
         Gate::authorize('enroll', $course);
 
         $enrollment = $enrollmentService->enroll($request->user(), $course);
-        $enrollment->load(['course.category', 'course.instructor']);
+        $enrollment->load(['course.category', 'course.instructor', 'course.faculty', 'course.department', 'course.program', 'course.semester.academicSession']);
 
         $progress = $learningService->progressFor($enrollment);
 
         return ApiResponse::success(
             new EnrollmentResource($enrollment, $progress),
-            'Enrolled in course successfully.',
+            $enrollment->isApproved()
+                ? 'Enrolled in course successfully.'
+                : 'Enrollment request submitted for approval.',
             201
         );
     }
@@ -49,7 +51,7 @@ class EnrollmentController extends Controller
 
         $query = Enrollment::query()
             ->where('user_id', $request->user()->id)
-            ->with(['course.category', 'course.instructor']);
+            ->with(['course.category', 'course.instructor', 'course.faculty', 'course.department', 'course.program', 'course.semester.academicSession']);
 
         if (isset($filters['status']) && $filters['status'] !== null) {
             $query->where('status', $filters['status']);
@@ -82,7 +84,7 @@ class EnrollmentController extends Controller
     {
         Gate::authorize('view', $enrollment);
 
-        $enrollment->load(['course.category', 'course.instructor']);
+        $enrollment->load(['course.category', 'course.instructor', 'course.faculty', 'course.department', 'course.program', 'course.semester.academicSession']);
         $progress = $learningService->progressFor($enrollment);
 
         return ApiResponse::success(

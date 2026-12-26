@@ -58,6 +58,10 @@ class UpdateCourseRequest extends FormRequest
             'start_date' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
             'price_cents' => ['sometimes', 'integer', 'min:0', 'max:100000000'],
             'status' => ['sometimes', 'required', 'string', Rule::in(CourseStatus::values())],
+            'program_id' => ['sometimes', 'nullable', 'integer', Rule::exists('programs', 'id')],
+            'semester_id' => ['sometimes', 'nullable', 'integer', Rule::exists('semesters', 'id')],
+            'course_code' => ['sometimes', 'nullable', 'string', 'max:32'],
+            'credit_units' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:60'],
         ];
     }
 }

@@ -21,6 +21,13 @@ use Illuminate\Database\Eloquent\Relations\HasManyThrough;
     'price_cents',
     'status',
     'category_id',
+    'faculty_id',
+    'department_id',
+    'program_id',
+    'semester_id',
+    'course_code',
+    'credit_units',
+    'requires_enrollment_approval',
 ])]
 class Course extends Model
 {
@@ -34,8 +41,10 @@ class Course extends Model
     {
         return [
             'price_cents' => 'integer',
+            'credit_units' => 'integer',
             'rating_average' => 'float',
             'reviews_count' => 'integer',
+            'requires_enrollment_approval' => 'boolean',
             'start_date' => 'date',
             'status' => CourseStatus::class,
             'published_at' => 'datetime',
@@ -56,6 +65,38 @@ class Course extends Model
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);
+    }
+
+    /**
+     * @return BelongsTo<Faculty, $this>
+     */
+    public function faculty(): BelongsTo
+    {
+        return $this->belongsTo(Faculty::class);
+    }
+
+    /**
+     * @return BelongsTo<Department, $this>
+     */
+    public function department(): BelongsTo
+    {
+        return $this->belongsTo(Department::class);
+    }
+
+    /**
+     * @return BelongsTo<Program, $this>
+     */
+    public function program(): BelongsTo
+    {
+        return $this->belongsTo(Program::class);
+    }
+
+    /**
+     * @return BelongsTo<Semester, $this>
+     */
+    public function semester(): BelongsTo
+    {
+        return $this->belongsTo(Semester::class);
     }
 
     /**
@@ -133,5 +174,50 @@ class Course extends Model
     public function certificates(): HasMany
     {
         return $this->hasMany(Certificate::class);
+    }
+
+    public function assignments(): HasMany
+    {
+        return $this->hasMany(Assignment::class);
+    }
+
+    public function assessments(): HasMany
+    {
+        return $this->hasMany(Assessment::class);
+    }
+
+    public function questionBanks(): HasMany
+    {
+        return $this->hasMany(QuestionBank::class);
+    }
+
+    public function resources(): HasMany
+    {
+        return $this->hasMany(CourseResource::class)->orderBy('position')->orderBy('id');
+    }
+
+    public function schedules(): HasMany
+    {
+        return $this->hasMany(ClassSchedule::class)->orderBy('day_of_week')->orderBy('starts_at');
+    }
+
+    public function announcements(): HasMany
+    {
+        return $this->hasMany(Announcement::class);
+    }
+
+    public function calendarEvents(): HasMany
+    {
+        return $this->hasMany(AcademicCalendarEvent::class);
+    }
+
+    public function attendanceSessions(): HasMany
+    {
+        return $this->hasMany(AttendanceSession::class);
+    }
+
+    public function courseGrades(): HasMany
+    {
+        return $this->hasMany(CourseGrade::class);
     }
 }

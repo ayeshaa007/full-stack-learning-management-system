@@ -21,7 +21,7 @@ class CourseDiscoveryService
     {
         return Course::query()
             ->where('courses.status', CourseStatus::Published)
-            ->with(['category', 'instructor'])
+            ->with(['category', 'instructor', 'faculty', 'department', 'program', 'semester.academicSession'])
             ->withCount(['modules as modules_count', 'lessons as lessons_count']);
     }
 

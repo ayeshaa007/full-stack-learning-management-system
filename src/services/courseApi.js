@@ -76,6 +76,13 @@ export const courseApi = {
     return listFrom(response);
   },
 
+  async getInstructorAnalytics(token) {
+    const response = await apiClient.get('/instructor/analytics', {
+      headers: authHeaders(token),
+    });
+    return response.data || { stats: null, courses: [], students: [], recentStudents: [] };
+  },
+
   async getInstructorCourse(token, courseId) {
     const response = await apiClient.get(
       `/instructor/courses/${encodeURIComponent(courseId)}`,

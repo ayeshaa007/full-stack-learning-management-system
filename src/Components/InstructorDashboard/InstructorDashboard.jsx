@@ -1,32 +1,88 @@
-import React, { useCallback, useContext, useEffect, useState } from 'react'
-import './InstructorDashboard.css'
+import React, { useCallback, useContext, useEffect, useState } from 'react';
+import './InstructorDashboard.css';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import NewCourse from '../NewCourse/NewCourse';
-import { CourseContext } from '../../Context/CourseContext';
-import { InstructorContext } from '../../Context/InstructorContext';
+import InstructorAcademics from '../Academics/InstructorAcademics';
 import { AuthContext } from '../../Context/AuthContext';
 import { courseApi } from '../../services/courseApi';
 import { communityApi } from '../../services/communityApi';
 import { getApiErrorMessage } from '../../utils/apiError';
-import { formatDateTime } from '../../utils/money';
-import Navbar from '../Navbar/Navbar';
+import { formatDateTime, formatMoney } from '../../utils/money';
+import DashboardShell from '../ui/DashboardShell';
+import { MetricBar, SectionCard, StatCard, StatusPill } from '../ui/DashboardBits';
+import { BarChart } from '../ui/Charts';
+import EmptyState from '../ui/EmptyState';
+import {
+  IconArrowRight,
+  IconAward,
+  IconBook,
+  IconCard,
+  IconChart,
+  IconCheck,
+  IconDashboard,
+  IconGraduation,
+  IconLayers,
+  IconMessage,
+  IconPlus,
+  IconTrending,
+  IconUsers,
+} from '../ui/Icons';
 
-const formatPrice = (cents) => {
+const OVERVIEW_TAB = 0;
+const COURSES_TAB = 1;
+const STUDENTS_TAB = 2;
+const EARNINGS_TAB = 3;
+const NEW_COURSE_TAB = 4;
+const QA_TAB = 5;
+const ACADEMICS_TAB = 6;
+
+const EMPTY_ANALYTICS = {
+  stats: {
+    totalCourses: 0,
+    publishedCourses: 0,
+    draftCourses: 0,
+    totalModules: 0,
+    totalLessons: 0,
+    totalEnrollments: 0,
+    uniqueStudents: 0,
+    completedEnrollments: 0,
+    totalRevenueCents: 0,
+    currency: 'USD',
+  },
+  courses: [],
+  students: [],
+  recentStudents: [],
+};
+
+const formatPrice = (cents, currency = 'USD') => {
   const value = Number(cents) || 0;
-  return value === 0 ? 'Free' : `$${(value / 100).toFixed(2)}`;
+  return value === 0 ? 'Free' : formatMoney(value, currency);
+};
+
+const statusLabel = (status) => {
+  if (status === 'published') return 'Published';
+  if (status === 'draft') return 'Draft';
+  if (status === 'completed') return 'Completed';
+  if (status === 'active') return 'Active';
+  return status ? String(status) : 'Unknown';
+};
+
+const statusTone = (status) => {
+  if (status === 'published' || status === 'completed') return 'forest';
+  if (status === 'draft' || status === 'active') return 'gold';
+  return 'neutral';
 };
 
 const InstructorDashboard = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { token } = useContext(AuthContext);
-  const { courses: legacyCourses } = useContext(CourseContext);
-  const { currentUser } = useContext(InstructorContext);
+  const { token, user } = useContext(AuthContext);
 
   const [activeBar, setActiveBar] = useState(() => (
-    searchParams.get('tab') === 'qa' ? 5 : 0
+    searchParams.get('tab') === 'qa' ? QA_TAB : OVERVIEW_TAB
   ));
   const [apiCourses, setApiCourses] = useState([]);
+  const [analytics, setAnalytics] = useState(EMPTY_ANALYTICS);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [actionError, setActionError] = useState('');
@@ -74,7 +130,7 @@ const InstructorDashboard = () => {
   }, [token]);
 
   useEffect(() => {
-    if (activeBar === 5) {
+    if (activeBar === QA_TAB) {
       loadQuestions(questionsPage);
     }
   }, [activeBar, questionsPage, loadQuestions]);
@@ -83,13 +139,13 @@ const InstructorDashboard = () => {
 
   useEffect(() => {
     if (tabParam === 'qa') {
-      setActiveBar(5);
+      setActiveBar(QA_TAB);
     }
   }, [tabParam]);
 
   const selectTab = (index) => {
     setActiveBar(index);
-    if (index === 5) {
+    if (index === QA_TAB) {
       setQuestionsPage(1);
       setSearchParams({ tab: 'qa' }, { replace: true });
     } else if (searchParams.get('tab')) {
@@ -190,6 +246,7 @@ const InstructorDashboard = () => {
   const loadCourses = useCallback(async () => {
     if (!token) {
       setApiCourses([]);
+      setAnalytics(EMPTY_ANALYTICS);
       setError('You need to sign in as an instructor to manage courses.');
       setLoading(false);
       return;
@@ -198,14 +255,19 @@ const InstructorDashboard = () => {
     setLoading(true);
     setError('');
     try {
-      const data = await courseApi.listInstructorCourses(token, {
-        per_page: 50,
-        sort: 'latest',
-      });
-      setApiCourses(Array.isArray(data.items) ? data.items : []);
+      const data = await courseApi.getInstructorAnalytics(token);
+      const safe = {
+        stats: { ...EMPTY_ANALYTICS.stats, ...(data && data.stats ? data.stats : {}) },
+        courses: data && Array.isArray(data.courses) ? data.courses : [],
+        students: data && Array.isArray(data.students) ? data.students : [],
+        recentStudents: data && Array.isArray(data.recentStudents) ? data.recentStudents : [],
+      };
+      setAnalytics(safe);
+      setApiCourses(safe.courses);
     } catch (err) {
       setApiCourses([]);
-      setError(err && err.message ? err.message : 'Unable to load your courses.');
+      setAnalytics(EMPTY_ANALYTICS);
+      setError(getApiErrorMessage(err, 'Unable to load your instructor analytics.'));
     } finally {
       setLoading(false);
     }
@@ -217,11 +279,8 @@ const InstructorDashboard = () => {
 
   const clickAdd = () => {
     setActionError('');
-    selectTab(4);
+    selectTab(NEW_COURSE_TAB);
   };
-
-  const publishedCount = apiCourses.filter((course) => course.status === 'published').length;
-  const draftCount = apiCourses.filter((course) => course.status === 'draft').length;
 
   const togglePublish = async (course) => {
     if (actionBusyId) return;
@@ -254,118 +313,289 @@ const InstructorDashboard = () => {
     }
   };
 
-  // Legacy localStorage courses remain untouched for the student/player flows,
-  // but the instructor tabs now read and manage courses from the API.
-  const legacyMyCourses = currentUser
-    ? legacyCourses.filter((c) => c.author === currentUser.name)
-    : [];
+  const stats = analytics.stats;
+  const currency = stats.currency || 'USD';
+  const courses = apiCourses;
 
-  const totalStudents = legacyMyCourses.reduce(
-    (sum, c) => sum + (c.enrolled ? c.enrolled.length : 0),
-    0
-  );
+  const enrollmentChartData = analytics.courses
+    .slice()
+    .sort((a, b) => (Number(b.enrollmentsCount) || 0) - (Number(a.enrollmentsCount) || 0))
+    .slice(0, 6)
+    .map((course) => ({
+      label: course.title ? course.title.slice(0, 18) : 'Course',
+      value: Number(course.enrollmentsCount) || 0,
+    }));
 
-  const totalRevenue = legacyMyCourses.reduce((sum, c) => {
-    const isPaid = c.pricing && c.pricing.price === "paid";
-    const price = isPaid ? parseFloat(c.pricing.dollars) || 0 : 0;
-    const enrolledCount = c.enrolled ? c.enrolled.length : 0;
-    return sum + price * enrolledCount;
-  }, 0);
+  const revenueChartData = analytics.courses
+    .filter((course) => Number(course.revenueCents) > 0)
+    .slice()
+    .sort((a, b) => Number(b.revenueCents) - Number(a.revenueCents))
+    .slice(0, 6)
+    .map((course) => ({
+      label: course.title ? course.title.slice(0, 18) : 'Course',
+      value: Math.round((Number(course.revenueCents) || 0) / 100),
+    }));
 
-  const overviewStats = [
-    { id: 1, h: "Total courses", v: apiCourses.length },
-    { id: 2, h: "Published courses", v: publishedCount },
-    { id: 3, h: "Draft courses", v: draftCount },
+  const navItems = [
+    { key: OVERVIEW_TAB, label: 'Overview', icon: <IconDashboard /> },
+    {
+      key: COURSES_TAB,
+      label: 'My courses',
+      icon: <IconBook />,
+      badge: stats.totalCourses > 0 ? stats.totalCourses : null,
+    },
+    {
+      key: STUDENTS_TAB,
+      label: 'Students',
+      icon: <IconUsers />,
+      badge: stats.uniqueStudents > 0 ? stats.uniqueStudents : null,
+    },
+    { key: EARNINGS_TAB, label: 'Earnings', icon: <IconCard /> },
+    {
+      key: QA_TAB,
+      label: 'Q&A',
+      icon: <IconMessage />,
+      badge: Number(questionsPagination?.total) > 0 && activeBar === QA_TAB
+        ? questionsPagination.total
+        : null,
+    },
+    { key: ACADEMICS_TAB, label: 'Academics', icon: <IconGraduation /> },
   ];
 
-  const renderCourseList = (compact = false) => {
+  const headerCopy = (() => {
+    if (activeBar === OVERVIEW_TAB) {
+      return {
+        title: `Welcome back, ${user?.name || 'Instructor'}`,
+        description: 'Track enrollment, learner progress and verified revenue across the courses you teach.',
+      };
+    }
+    if (activeBar === COURSES_TAB) {
+      return {
+        title: 'My courses',
+        description: 'Manage the courses you own — publish, edit content, or remove drafts.',
+      };
+    }
+    if (activeBar === STUDENTS_TAB) {
+      return {
+        title: 'Students',
+        description: 'Every enrollment across your courses, with lesson progress from real completions.',
+      };
+    }
+    if (activeBar === EARNINGS_TAB) {
+      return {
+        title: 'Earnings',
+        description: 'Verified revenue only counts succeeded payments tied to your course orders.',
+      };
+    }
+    if (activeBar === NEW_COURSE_TAB) {
+      return {
+        title: 'New course',
+        description: 'Build a course outline and publish it when your lessons are ready.',
+      };
+    }
+    if (activeBar === ACADEMICS_TAB) {
+      return {
+        title: 'Academics',
+        description: 'Assignments, assessments, question banks, attendance, gradebook, resources, schedules, announcements and prerequisites.',
+      };
+    }
+    return {
+      title: 'Questions & answers',
+      description: 'Respond to student questions from the courses you teach.',
+    };
+  })();
+
+  const renderCourseRows = (compact = false) => {
     if (loading) {
-      return <p style={{ color: "#5B6472" }}>Loading your courses...</p>;
+      return (
+        <div className="dashSkeletonStack" aria-hidden="true">
+          <span className="ui-skeleton dashSkeletonLine" />
+          <span className="ui-skeleton dashSkeletonLine" />
+          <span className="ui-skeleton dashSkeletonLine" />
+        </div>
+      );
     }
 
     if (error) {
       return (
-        <div className="listState">
-          <p style={{ color: "#A5301F" }}>{error}</p>
-          <button type="button" className="stateBtn" onClick={loadCourses}>Try again</button>
+        <div className="dashAlert" role="alert">
+          <p>{error}</p>
+          <button type="button" className="ui-btn ui-btn--secondary ui-btn--sm" onClick={loadCourses}>
+            Try again
+          </button>
         </div>
       );
     }
 
-    if (apiCourses.length === 0) {
+    if (courses.length === 0) {
       return (
-        <p style={{ color: "#5B6472" }}>
-          You haven't created any courses yet. Click "+ New course" to get started.
-        </p>
+        <EmptyState
+          icon={<IconBook />}
+          title="You haven't created any courses yet"
+          action={(
+            <button type="button" className="ui-btn ui-btn--primary ui-btn--sm" onClick={clickAdd}>
+              <IconPlus /> Create your first course
+            </button>
+          )}
+        >
+          Courses you create will appear here with enrollment, rating and revenue insights.
+        </EmptyState>
       );
     }
 
     if (compact) {
-      return apiCourses.slice(0, 5).map((course) => (
-        <div className="item" key={course.id}>
-          <h4>{course.title}</h4>
-          <p>
-            {course.status === 'published' ? 'Published' : 'Draft'}
-            {' • '}
-            {course.modulesCount ?? 0} modules • {course.lessonsCount ?? 0} lessons
-          </p>
-        </div>
-      ));
+      return (
+        <ul className="dashList">
+          {courses.slice(0, 5).map((course) => (
+            <li className="dashListRow" key={course.id}>
+              <div className="dashListRow__main">
+                <strong>{course.title}</strong>
+                <span>
+                  {course.modulesCount ?? 0} modules · {course.lessonsCount ?? 0} lessons
+                  {course.courseCode ? ` · ${course.courseCode}` : ''}
+                </span>
+              </div>
+              <div className="dashListRow__meta">
+                <StatusPill status={course.status === 'published' ? 'forest' : 'gold'}>
+                  {statusLabel(course.status)}
+                </StatusPill>
+                <div>{Number(course.enrollmentsCount) || 0} enrolled</div>
+              </div>
+            </li>
+          ))}
+        </ul>
+      );
     }
 
-    return apiCourses.map((course) => (
-      <div className="item courseRow" key={course.id}>
-        <div className="courseInfo">
-          <h4>{course.title}</h4>
-          <p>
-            {course.category ? course.category.name : 'No category'} • {course.level || 'No level'}
-            {' • '}
-            {course.modulesCount ?? 0} modules • {course.lessonsCount ?? 0} lessons
-          </p>
-          <p>
-            {formatPrice(course.priceCents)}
-            <span className={`statusBadge ${course.status === 'published' ? 'published' : 'draft'}`}>
-              {course.status === 'published' ? 'Published' : 'Draft'}
-            </span>
-          </p>
-        </div>
-        <div className="courseActions">
-          <button
-            type="button"
-            onClick={() => navigate(`/instructor/courses/${course.id}/edit`)}
-          >
-            Edit
-          </button>
-          <button
-            type="button"
-            disabled={actionBusyId === course.id}
-            onClick={() => togglePublish(course)}
-          >
-            {course.status === 'published' ? 'Unpublish' : 'Publish'}
-          </button>
-          <button
-            type="button"
-            className="danger"
-            disabled={actionBusyId === course.id}
-            onClick={() => handleDelete(course)}
-          >
-            Delete
-          </button>
-        </div>
+    return (
+      <div className="instrCourseList">
+        {courses.map((course) => {
+          const busy = actionBusyId === course.id;
+          const progress = Number(course.averageProgressPercent) || 0;
+          return (
+            <article className="instrCourseCard" key={course.id}>
+              <div className="instrCourseCard__main">
+                <div className="instrCourseCard__badges">
+                  <StatusPill status={course.status === 'published' ? 'forest' : 'gold'}>
+                    {statusLabel(course.status)}
+                  </StatusPill>
+                  {course.category ? <span className="ui-badge ui-badge--neutral">{course.category.name}</span> : null}
+                  {course.courseCode ? <span className="ui-badge ui-badge--neutral">{course.courseCode}</span> : null}
+                </div>
+                <h3>{course.title}</h3>
+                <p className="instrCourseCard__meta">
+                  {formatPrice(course.priceCents, course.currency)} · {course.modulesCount ?? 0} modules ·{' '}
+                  {course.lessonsCount ?? 0} lessons
+                  {Number(course.averageRating) > 0
+                    ? ` · ${Number(course.averageRating).toFixed(1)} (${Number(course.reviewsCount) || 0} reviews)`
+                    : ' · No reviews yet'}
+                </p>
+                {course.program || course.semester ? (
+                  <p className="instrCourseCard__meta">
+                    {course.program ? course.program.name : ''}
+                    {course.semester ? ` · ${course.semester.name}` : ''}
+                  </p>
+                ) : null}
+              </div>
+
+              <div className="instrCourseCard__stats">
+                <div>
+                  <strong>{Number(course.enrollmentsCount) || 0}</strong>
+                  <span>Enrolled</span>
+                </div>
+                <div>
+                  <strong>{formatMoney(Number(course.revenueCents) || 0, course.currency || currency)}</strong>
+                  <span>Revenue</span>
+                </div>
+                <div className="instrCourseCard__progress">
+                  <div>
+                    <strong>{progress}%</strong>
+                    <span>Avg. progress</span>
+                  </div>
+                  <MetricBar value={progress} tone="clay" label={`Average progress for ${course.title}`} />
+                </div>
+              </div>
+
+              <div className="instrCourseCard__actions">
+                <button
+                  type="button"
+                  className="ui-btn ui-btn--secondary ui-btn--sm"
+                  onClick={() => navigate(`/instructor/courses/${course.id}/edit`)}
+                >
+                  Edit
+                </button>
+                <button
+                  type="button"
+                  className="ui-btn ui-btn--secondary ui-btn--sm"
+                  disabled={busy}
+                  onClick={() => togglePublish(course)}
+                >
+                  {course.status === 'published' ? 'Unpublish' : 'Publish'}
+                </button>
+                <button
+                  type="button"
+                  className="ui-btn ui-btn--ghost ui-btn--sm instrDanger"
+                  disabled={busy}
+                  onClick={() => handleDelete(course)}
+                >
+                  Delete
+                </button>
+              </div>
+            </article>
+          );
+        })}
       </div>
-    ));
+    );
+  };
+
+  const renderStudents = (list, showCourse = true) => {
+    if (!list || list.length === 0) {
+      return (
+        <EmptyState icon={<IconUsers />} title="No students enrolled yet">
+          Once learners enroll in one of your published courses, they will show up here with their
+          progress.
+        </EmptyState>
+      );
+    }
+
+    return (
+      <ul className="instrStudentList">
+        {list.map((student) => (
+          <li className="instrStudentRow" key={student.enrollmentId}>
+            <span className="instrStudentRow__avatar" aria-hidden="true">
+              {(student.studentName || 'S').slice(0, 1).toUpperCase()}
+            </span>
+            <div className="instrStudentRow__main">
+              <strong>{student.studentName}</strong>
+              <span>{student.studentEmail}</span>
+              {showCourse ? <span className="instrStudentRow__course">{student.courseTitle}</span> : null}
+            </div>
+            <div className="instrStudentRow__side">
+              <StatusPill status={statusTone(student.status)}>{statusLabel(student.status)}</StatusPill>
+              <span className="instrStudentRow__progress">
+                {Number(student.completedLessons) || 0}/{Number(student.totalLessons) || 0} lessons ·{' '}
+                {Number(student.progressPercent) || 0}%
+              </span>
+              {student.enrolledAt ? (
+                <small>Enrolled {formatDateTime(student.enrolledAt)}</small>
+              ) : null}
+            </div>
+          </li>
+        ))}
+      </ul>
+    );
   };
 
   const renderQuestions = () => {
     if (questionsLoading) {
-      return <p style={{ color: "#5B6472" }}>Loading questions...</p>;
+      return <p className="ui-muted" role="status">Loading questions...</p>;
     }
 
     if (questionsError) {
       return (
-        <div className="listState">
-          <p style={{ color: "#A5301F" }}>{questionsError}</p>
-          <button type="button" className="stateBtn" onClick={() => loadQuestions(questionsPage)}>
+        <div className="dashAlert" role="alert">
+          <p>{questionsError}</p>
+          <button type="button" className="ui-btn ui-btn--secondary ui-btn--sm" onClick={() => loadQuestions(questionsPage)}>
             Try again
           </button>
         </div>
@@ -373,75 +603,89 @@ const InstructorDashboard = () => {
     }
 
     if (questions.length === 0) {
-      return <p style={{ color: "#5B6472" }}>No questions from your courses yet.</p>;
+      return (
+        <EmptyState icon={<IconMessage />} title="No questions from your courses yet">
+          Student questions from your published courses will appear here for you to answer.
+        </EmptyState>
+      );
     }
 
     return (
       <>
-        <div className="qaList">
+        <div className="instrQaList">
           {questions.map((question) => {
-            const course = apiCourses.find((item) => item.id === question.courseId);
+            const course = courses.find((item) => item.id === question.courseId);
             return (
-              <div className="qaCard" key={question.id}>
-                <div className="qaMeta">
-                  <span>{course ? course.title : (question.courseId || 'Course')}</span>
+              <article className="instrQaCard" key={question.id}>
+                <div className="instrQaCard__meta">
+                  <span className="ui-badge ui-badge--neutral">
+                    {course ? course.title : (question.courseId || 'Course')}
+                  </span>
                   <span>
                     {question.author?.name || 'Student'}
-                    {' • '}
+                    {' · '}
                     {formatDateTime(question.createdAt)}
                   </span>
                 </div>
                 {question.title ? <h4>{question.title}</h4> : null}
-                <p className="qaQuestionContent">{question.content}</p>
+                <p className="instrQaCard__question">{question.content}</p>
 
-                <div className="qaAnswers">
-                  <p className="qaAnswersTitle">
+                <div className="instrQaAnswers">
+                  <p className="instrQaAnswers__title">
                     {Number(question.answersCount) || 0} {Number(question.answersCount) === 1 ? 'answer' : 'answers'}
                   </p>
                   {Array.isArray(question.answers) && question.answers.length > 0 ? (
                     question.answers.map((answer) => (
-                      <div className="qaAnswer" key={answer.id}>
+                      <div className="instrQaAnswer" key={answer.id}>
                         {editingAnswerId === answer.id ? (
                           <form
-                            className="qaAnswerForm"
+                            className="instrQaAnswerForm"
                             onSubmit={(event) => handleAnswerUpdate(event, answer.id)}
                           >
+                            <label className="ui-sr-only" htmlFor={`edit-answer-${answer.id}`}>Edit answer</label>
                             <textarea
+                              id={`edit-answer-${answer.id}`}
+                              className="ui-textarea"
                               rows={3}
                               maxLength={5000}
                               required
-                              aria-label="Edit answer"
                               value={editAnswerContent}
                               onChange={(event) => setEditAnswerContent(event.target.value)}
                             />
                             {editAnswerError ? (
-                              <p className="actionError" role="alert">{editAnswerError}</p>
+                              <p className="instrInlineError" role="alert">{editAnswerError}</p>
                             ) : null}
-                            <div className="qaButtonRow">
+                            <div className="instrQaButtons">
                               <button
                                 type="submit"
+                                className="ui-btn ui-btn--primary ui-btn--sm"
                                 disabled={qaBusyId === `edit-${answer.id}`}
                               >
                                 {qaBusyId === `edit-${answer.id}` ? 'Saving...' : 'Save answer'}
                               </button>
-                              <button type="button" onClick={cancelAnswerEdit}>
+                              <button
+                                type="button"
+                                className="ui-btn ui-btn--ghost ui-btn--sm"
+                                onClick={cancelAnswerEdit}
+                              >
                                 Cancel
                               </button>
                             </div>
                           </form>
                         ) : (
                           <>
-                            <p className="qaAnswerMeta">
+                            <p className="instrQaAnswer__meta">
                               <strong>{answer.author?.name || 'Instructor'}</strong>
-                              {' • '}
+                              {' · '}
                               {formatDateTime(answer.updatedAt || answer.createdAt)}
                             </p>
-                            <p className="qaAnswerContent">{answer.content}</p>
+                            <p className="instrQaAnswer__content">{answer.content}</p>
                             {answer.canEdit || answer.canDelete ? (
-                              <div className="courseActions">
+                              <div className="instrQaButtons">
                                 {answer.canEdit ? (
                                   <button
                                     type="button"
+                                    className="ui-btn ui-btn--secondary ui-btn--sm"
                                     onClick={() => startAnswerEdit(answer)}
                                     disabled={qaBusyId === `delete-${answer.id}`}
                                   >
@@ -451,7 +695,7 @@ const InstructorDashboard = () => {
                                 {answer.canDelete ? (
                                   <button
                                     type="button"
-                                    className="danger"
+                                    className="ui-btn ui-btn--ghost ui-btn--sm instrDanger"
                                     onClick={() => handleAnswerDelete(answer)}
                                     disabled={qaBusyId === `delete-${answer.id}`}
                                   >
@@ -465,45 +709,50 @@ const InstructorDashboard = () => {
                       </div>
                     ))
                   ) : (
-                    <p className="qaMuted">No answers yet.</p>
+                    <p className="ui-muted">No answers yet.</p>
                   )}
                 </div>
 
                 <form
-                  className="qaAnswerForm"
+                  className="instrQaAnswerForm"
                   onSubmit={(event) => handleAnswerSubmit(event, question)}
                 >
+                  <label className="ui-sr-only" htmlFor={`answer-${question.id}`}>
+                    Answer question: {question.title || question.content}
+                  </label>
                   <textarea
+                    id={`answer-${question.id}`}
+                    className="ui-textarea"
                     rows={3}
                     maxLength={5000}
                     required
                     placeholder="Write an answer..."
-                    aria-label={`Answer question: ${question.title || question.content}`}
                     value={answerDrafts[question.id] || ''}
                     onChange={(event) => setAnswerDrafts((previous) => ({
                       ...previous,
                       [question.id]: event.target.value,
                     }))}
                   />
-                  <div className="qaButtonRow">
+                  <div className="instrQaButtons">
                     <button
                       type="submit"
+                      className="ui-btn ui-btn--primary ui-btn--sm"
                       disabled={qaBusyId === `answer-${question.id}`}
                     >
                       {qaBusyId === `answer-${question.id}` ? 'Posting...' : 'Post answer'}
                     </button>
                   </div>
                 </form>
-              </div>
+              </article>
             );
           })}
         </div>
 
         {questionsPagination && questionsPagination.lastPage > 1 ? (
-          <div className="qaPagination">
+          <div className="instrPagination">
             <button
               type="button"
-              className="stateBtn"
+              className="ui-btn ui-btn--secondary ui-btn--sm"
               disabled={questionsPage <= 1 || questionsLoading}
               onClick={() => setQuestionsPage((page) => Math.max(1, page - 1))}
             >
@@ -512,7 +761,7 @@ const InstructorDashboard = () => {
             <span>Page {questionsPagination.currentPage} of {questionsPagination.lastPage}</span>
             <button
               type="button"
-              className="stateBtn"
+              className="ui-btn ui-btn--secondary ui-btn--sm"
               disabled={questionsPage >= questionsPagination.lastPage || questionsLoading}
               onClick={() => setQuestionsPage((page) => page + 1)}
             >
@@ -525,124 +774,299 @@ const InstructorDashboard = () => {
   };
 
   return (
-    <>
-    <Navbar />
-    <div className='instructorDashboard'>
-      <div className="left">
-        <ul>
-          <li className={activeBar == 0 ? "activeBar" : ""} onClick={() => selectTab(0)}>■ Overview</li>
-          <li className={activeBar == 1 || activeBar == 4 ? "activeBar" : ""} onClick={() => selectTab(1)}>■ My courses</li>
-          <li className={activeBar == 2 ? "activeBar" : ""} onClick={() => selectTab(2)}>■ Students</li>
-          <li className={activeBar == 3 ? "activeBar" : ""} onClick={() => selectTab(3)}>■ Earnings </li>
-          <li className={activeBar == 5 ? "activeBar" : ""} onClick={() => selectTab(5)}>
-            ■ Q&amp;A
-          </li>
-        </ul>
-      </div>
+    <DashboardShell
+      brandLabel="Instructor workspace"
+      identityName={user?.name || 'Instructor'}
+      identityMeta="Eduvia faculty"
+      navItems={navItems}
+      activeKey={activeBar === NEW_COURSE_TAB ? COURSES_TAB : activeBar}
+      onSelect={selectTab}
+      eyebrow="Instructor workspace"
+      title={headerCopy.title}
+      description={headerCopy.description}
+      actions={activeBar === NEW_COURSE_TAB ? (
+        <button type="button" className="ui-btn ui-btn--secondary ui-btn--sm" onClick={() => selectTab(COURSES_TAB)}>
+          Back to my courses
+        </button>
+      ) : activeBar === ACADEMICS_TAB ? (
+        <span className="ui-badge ui-badge--neutral">Academic workspace</span>
+      ) : (
+        <button type="button" className="ui-btn ui-btn--primary ui-btn--sm" onClick={clickAdd}>
+          <IconPlus /> New course
+        </button>
+      )}
+      asideNote={(
+        <>
+          <strong>How earnings are counted</strong>
+          Revenue only includes succeeded payments in the platform currency joined to orders for
+          your courses.
+        </>
+      )}
+    >
+      {error && activeBar !== QA_TAB && activeBar !== NEW_COURSE_TAB && activeBar !== ACADEMICS_TAB ? (
+        <div className="dashAlert" role="alert">
+          <p>{error}</p>
+          <button type="button" className="ui-btn ui-btn--secondary ui-btn--sm" onClick={loadCourses}>
+            Try again
+          </button>
+        </div>
+      ) : null}
 
+      {actionError && activeBar !== QA_TAB && activeBar !== ACADEMICS_TAB ? (
+        <div className="dashAlert" role="alert">
+          <p>{actionError}</p>
+        </div>
+      ) : null}
 
-      <div className="right">
-
-        {activeBar == 0 ? <>
-          <div className="instrHead">
-            <h3>Instructor overview</h3>
-            <button onClick={clickAdd}>+ New course</button>
+      {activeBar === OVERVIEW_TAB ? (
+        <>
+          <div className="dashStats">
+            <StatCard
+              label="Total courses"
+              value={stats.totalCourses}
+              hint={`${stats.publishedCourses} published · ${stats.draftCourses} in draft`}
+              icon={<IconBook />}
+            />
+            <StatCard
+              label="Students"
+              value={stats.uniqueStudents}
+              hint={`${stats.totalEnrollments} enrollments · ${stats.completedEnrollments} completed`}
+              icon={<IconUsers />}
+              tone="clay"
+            />
+            <StatCard
+              label="Verified revenue"
+              value={formatMoney(stats.totalRevenueCents, currency)}
+              hint="From succeeded payments in USD"
+              icon={<IconCard />}
+              tone="gold"
+            />
+            <StatCard
+              label="Course content"
+              value={`${stats.totalModules} / ${stats.totalLessons}`}
+              hint="Modules / lessons across all your courses"
+              icon={<IconLayers />}
+            />
           </div>
-          <div className="instRow">
-            {overviewStats.map((item) => (
-              <div className="item" key={item.id}>
-                <p>{item.h}</p>
-                <span>{item.v}</span>
+
+          <div className="dashGrid dashGrid--wide">
+            <SectionCard
+              title="Enrollment by course"
+              subtitle="Total enrollments per course, most popular first."
+              action={(
+                <button type="button" className="ui-btn ui-btn--ghost ui-btn--sm" onClick={() => selectTab(STUDENTS_TAB)}>
+                  All students <IconArrowRight />
+                </button>
+              )}
+            >
+              {loading ? (
+                <div className="dashSkeletonStack" aria-hidden="true">
+                  <span className="ui-skeleton dashSkeletonBlock" />
+                </div>
+              ) : enrollmentChartData.length === 0 ? (
+                <EmptyState icon={<IconChart />} title="No course data yet">
+                  Publish a course and share it to start collecting enrollments.
+                </EmptyState>
+              ) : (
+                <BarChart data={enrollmentChartData} tone="forest" />
+              )}
+            </SectionCard>
+
+            <SectionCard
+              title="Top courses"
+              subtitle="Your most recently created courses."
+              action={(
+                <button type="button" className="ui-btn ui-btn--ghost ui-btn--sm" onClick={() => selectTab(COURSES_TAB)}>
+                  Manage <IconArrowRight />
+                </button>
+              )}
+            >
+              {renderCourseRows(true)}
+            </SectionCard>
+          </div>
+
+          <SectionCard
+            title="Recent enrollments"
+            subtitle="Latest students to join your courses."
+            action={(
+              <button type="button" className="ui-btn ui-btn--ghost ui-btn--sm" onClick={() => selectTab(STUDENTS_TAB)}>
+                View all <IconArrowRight />
+              </button>
+            )}
+          >
+            {loading ? (
+              <div className="dashSkeletonStack" aria-hidden="true">
+                <span className="ui-skeleton dashSkeletonLine" />
+                <span className="ui-skeleton dashSkeletonLine" />
               </div>
-            ))}
-          </div>
-
-          <div className="instCourses">
-            <h3>My Courses</h3>
-            {renderCourseList(true)}
-          </div>
-        </> : null}
-
-        {activeBar == 1 ? <>
-          <div className="instrHead">
-            <h3>My courses</h3>
-            <button onClick={clickAdd}>+ New course</button>
-          </div>
-          {actionError ? <p className="actionError">{actionError}</p> : null}
-          <div className="instCourses">
-            {renderCourseList(false)}
-          </div>
-        </> : null}
-
-        {activeBar == 2 ? <>
-          <h3>Students</h3>
-          <div className="instCourses">
-            {totalStudents === 0 ? (
-              <p style={{ color: "#5B6472" }}>No students enrolled in your courses yet.</p>
             ) : (
-              legacyMyCourses.map((c, i) =>
-                c.enrolled.length > 0 ? (
-                  <div className="item" key={i}>
-                    <h4>{c.basics.title}</h4>
-                    {c.enrolled.map((s, j) => (
-                      <p key={j}>{s.name} • {s.email}</p>
-                    ))}
-                  </div>
-                ) : null
-              )
+              renderStudents(analytics.recentStudents)
             )}
-          </div>
-        </> : null}
+          </SectionCard>
+        </>
+      ) : null}
 
-        {activeBar == 3 ? <>
-          <h3>Earnings</h3>
-          <div className="instRow">
-            <div className="item">
-              <p>Estimated revenue</p>
-              <span>${totalRevenue.toFixed(2)}</span>
+      {activeBar === COURSES_TAB ? (
+        <SectionCard
+          title="Your courses"
+          subtitle="Course status, pricing, content volume and average learner progress."
+        >
+          {renderCourseRows(false)}
+        </SectionCard>
+      ) : null}
+
+      {activeBar === STUDENTS_TAB ? (
+        <SectionCard
+          title="Enrolled students"
+          subtitle="Progress is calculated from completed lessons over total lessons in each course."
+          action={(
+            <StatusPill status="neutral">
+              {stats.uniqueStudents} {stats.uniqueStudents === 1 ? 'student' : 'students'}
+            </StatusPill>
+          )}
+        >
+          {loading ? (
+            <div className="dashSkeletonStack" aria-hidden="true">
+              <span className="ui-skeleton dashSkeletonLine" />
+              <span className="ui-skeleton dashSkeletonLine" />
+              <span className="ui-skeleton dashSkeletonLine" />
             </div>
-            <div className="item">
-              <p>Enrolled students</p>
-              <span>{totalStudents}</span>
-            </div>
+          ) : (
+            renderStudents(analytics.students)
+          )}
+        </SectionCard>
+      ) : null}
+
+      {activeBar === EARNINGS_TAB ? (
+        <>
+          <div className="dashStats dashStats--three">
+            <StatCard
+              label="Verified revenue"
+              value={formatMoney(stats.totalRevenueCents, currency)}
+              hint="Succeeded payments for your course orders"
+              icon={<IconCard />}
+              tone="gold"
+            />
+            <StatCard
+              label="Paid enrollments"
+              value={stats.totalEnrollments}
+              hint="All enrollments across your courses"
+              icon={<IconUsers />}
+            />
+            <StatCard
+              label="Completed learners"
+              value={stats.completedEnrollments}
+              hint="Students who finished every lesson"
+              icon={<IconAward />}
+              tone="clay"
+            />
           </div>
-          <div className="instCourses">
-            {legacyMyCourses.length === 0 ? (
-              <p style={{ color: "#5B6472" }}>Publish a course to start earning.</p>
-            ) : (
-              legacyMyCourses.map((c, i) => {
-                const isPaid = c.pricing && c.pricing.price === "paid";
-                const dollars = parseFloat(c.pricing.dollars) || 0;
-                const earned = isPaid ? dollars * c.enrolled.length : 0;
-                return (
-                  <div className="item" key={i}>
-                    <h4>{c.basics.title}</h4>
-                    <p>{isPaid ? `$${dollars} × ${c.enrolled.length} students = $${earned.toFixed(2)}` : "Free course"}</p>
-                  </div>
-                );
-              })
+
+          <div className="dashGrid dashGrid--wide">
+            <SectionCard
+              title="Revenue by course"
+              subtitle={`Verified succeeded payments in ${currency}.`}
+            >
+              {revenueChartData.length === 0 ? (
+                <EmptyState icon={<IconTrending />} title="No verified revenue yet">
+                  Publish a paid course — revenue appears after a payment succeeds.
+                </EmptyState>
+              ) : (
+                <BarChart
+                  data={revenueChartData}
+                  tone="clay"
+                  valueFormatter={(value) => formatMoney(Math.round(value * 100), currency)}
+                />
+              )}
+            </SectionCard>
+
+            <SectionCard title="Course breakdown" subtitle="Enrollment, completion and revenue per course.">
+              {courses.length === 0 ? (
+                <p className="ui-muted">No courses to break down yet.</p>
+              ) : (
+                <ul className="dashList">
+                  {courses.map((course) => (
+                    <li className="dashListRow" key={course.id}>
+                      <div className="dashListRow__main">
+                        <strong>{course.title}</strong>
+                        <span>
+                          {Number(course.enrollmentsCount) || 0} enrolled ·{' '}
+                          {Number(course.completedEnrollments) || 0} completed
+                        </span>
+                      </div>
+                      <div className="dashListRow__meta">
+                        <strong>{formatMoney(Number(course.revenueCents) || 0, course.currency || currency)}</strong>
+                        <div>
+                          {formatPrice(course.priceCents, course.currency || currency)} list
+                        </div>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </SectionCard>
+          </div>
+
+          <SectionCard
+            title="Payout readiness"
+            subtitle="Earnings are based on persisted payment records, not estimates."
+          >
+            <div className="instrCallout">
+              <span className="instrCallout__icon" aria-hidden="true"><IconCheck /></span>
+              <div>
+                <strong>Transparent accounting</strong>
+                <p>
+                  Only payments with a succeeded status in {currency} are counted. Failed, pending
+                  and cancelled payments never appear in revenue totals.
+                </p>
+              </div>
+            </div>
+          </SectionCard>
+        </>
+      ) : null}
+
+      {activeBar === NEW_COURSE_TAB ? (
+        <div className="instrNewCourseWrap dashCard">
+          <NewCourse />
+        </div>
+      ) : null}
+
+      {activeBar === ACADEMICS_TAB ? (
+        <InstructorAcademics token={token} courses={apiCourses} />
+      ) : null}
+
+      {activeBar === QA_TAB ? (
+        <>
+          {qaSuccess ? (
+            <div className="dashAlert dashAlert--success" role="status">
+              <p>{qaSuccess}</p>
+            </div>
+          ) : null}
+          {qaActionError ? (
+            <div className="dashAlert" role="alert">
+              <p>{qaActionError}</p>
+            </div>
+          ) : null}
+          <SectionCard
+            title="Student questions"
+            subtitle="Answer questions posted on your courses. You can edit or remove your own answers."
+            action={(
+              <button
+                type="button"
+                className="ui-btn ui-btn--secondary ui-btn--sm"
+                onClick={() => loadQuestions(questionsPage)}
+                disabled={questionsLoading}
+              >
+                Refresh
+              </button>
             )}
-          </div>
-        </> : null}
-
-        {activeBar == 4 ? <NewCourse/> : null}
-
-        {activeBar == 5 ? <>
-          <div className="instrHead">
-            <h3>Q&amp;A</h3>
-          </div>
-          {qaSuccess ? <p className="actionSuccess" role="status">{qaSuccess}</p> : null}
-          {qaActionError ? <p className="actionError" role="alert">{qaActionError}</p> : null}
-          <div className="instCourses qaWrapper">
+          >
             {renderQuestions()}
-          </div>
-        </> : null}
+          </SectionCard>
+        </>
+      ) : null}
+    </DashboardShell>
+  );
+};
 
-      </div>
-
-    </div>
-    </>
-  )
-}
-
-export default InstructorDashboard
+export default InstructorDashboard;

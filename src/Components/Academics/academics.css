@@ -1,0 +1,633 @@
+/* Shared academic workspace primitives: ivory surfaces, forest/clay/gold accents. */
+.acadSubtabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 6px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-line);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-xs);
+}
+
+.acadSubtab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: var(--radius-pill);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--color-ink-600);
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1.2;
+  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+
+.acadSubtab:hover {
+  background: var(--color-ivory-100);
+  color: var(--color-forest-900);
+}
+
+.acadSubtab.is-active {
+  background: var(--color-forest-800);
+  color: #fbf8f1;
+  border-color: var(--color-forest-800);
+}
+
+.acadSubtab__badge {
+  padding: 1px 7px;
+  border-radius: var(--radius-pill);
+  font-size: 0.68rem;
+  font-weight: 800;
+  background: rgba(182, 95, 60, 0.16);
+  color: var(--color-clay-600);
+}
+
+.acadSubtab.is-active .acadSubtab__badge {
+  background: rgba(251, 248, 241, 0.2);
+  color: #fbf8f1;
+}
+
+.acadSection {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+
+.acadToolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+  padding: 14px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-line);
+  background: var(--color-ivory-50);
+}
+
+.acadToolbar .ui-field {
+  min-width: 150px;
+  flex: 1 1 160px;
+  margin: 0;
+}
+
+.acadToolbar__actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.acadForm {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.acadFormGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.acadFormGrid--three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.acadField {
+  margin: 0;
+}
+
+.acadField__hint {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.72rem;
+  color: var(--color-ink-500);
+}
+
+.acadField--wide {
+  grid-column: 1 / -1;
+}
+
+.acadCheckbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--color-ink-700);
+}
+
+.acadCheckbox input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--color-forest-700);
+}
+
+.acadFormActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.acadTwoCol {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.acadTwoCol--even {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.acadStack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.acadGridCards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 12px;
+}
+
+.acadItem {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-line);
+  background: var(--bg-card);
+  min-width: 0;
+}
+
+.acadItem--interactive {
+  cursor: pointer;
+  text-align: left;
+  width: 100%;
+  transition: border-color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.acadItem--interactive:hover {
+  border-color: var(--color-forest-500);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-sm);
+}
+
+.acadItem--selected {
+  border-color: var(--color-forest-600);
+  box-shadow: 0 0 0 2px rgba(42, 107, 87, 0.14);
+}
+
+.acadItem__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.acadItem__head h3,
+.acadItem__head h4 {
+  margin: 0;
+  font-size: 0.96rem;
+  color: var(--color-ink-900);
+  overflow-wrap: anywhere;
+}
+
+.acadItem__sub {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--color-ink-500);
+}
+
+.acadMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.78rem;
+  color: var(--color-ink-500);
+}
+
+.acadMeta strong {
+  color: var(--color-ink-800);
+  font-weight: 700;
+}
+
+.acadSplit {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.acadTableWrap {
+  overflow-x: auto;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+}
+
+.acadTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+  min-width: 560px;
+}
+
+.acadTable th,
+.acadTable td {
+  padding: 10px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--color-line);
+  vertical-align: top;
+  color: var(--color-ink-700);
+}
+
+.acadTable th {
+  background: var(--color-ivory-100);
+  color: var(--color-ink-600);
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.acadTable tr:last-child td {
+  border-bottom: 0;
+}
+
+.acadTable td strong {
+  color: var(--color-ink-900);
+}
+
+.acadLoading {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 0.82rem;
+  color: var(--color-ink-500);
+}
+
+.acadSkeletonLine {
+  display: block;
+  height: 14px;
+  border-radius: 8px;
+}
+
+.acadEmpty {
+  padding: 22px 16px;
+}
+
+.acadPager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 12px;
+  font-size: 0.78rem;
+  color: var(--color-ink-500);
+}
+
+.acadPager__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.acadModalBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 48px 16px 24px;
+  background: rgba(18, 35, 29, 0.52);
+  overflow-y: auto;
+}
+
+.acadModal {
+  width: min(760px, 100%);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-line);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-lg, 0 26px 60px -28px rgba(18, 35, 29, 0.5));
+}
+
+.acadModal__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 18px;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.acadModal__head h3 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.acadModal__body {
+  padding: 18px;
+}
+
+.acadModal__foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 14px 18px;
+  border-top: 1px solid var(--color-line);
+}
+
+.acadTimetable {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(110px, 1fr));
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.acadDay {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  min-height: 130px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-line);
+  background: var(--color-ivory-50);
+}
+
+.acadDay--today {
+  border-color: var(--color-clay-500);
+  background: #fff8f2;
+}
+
+.acadDay__label {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-ink-500);
+}
+
+.acadClassBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px;
+  border-radius: 10px;
+  border-left: 3px solid var(--color-forest-500);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-xs);
+  font-size: 0.72rem;
+  color: var(--color-ink-600);
+}
+
+.acadClassBlock strong {
+  font-size: 0.76rem;
+  color: var(--color-ink-900);
+  overflow-wrap: anywhere;
+}
+
+.acadClassBlock small {
+  color: var(--color-ink-500);
+}
+
+.acadEventList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.acadEventRow {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-line);
+  background: var(--bg-card);
+}
+
+.acadEventRow__date {
+  flex-shrink: 0;
+  min-width: 64px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: var(--color-forest-800);
+  color: #fbf8f1;
+  text-align: center;
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.acadEventRow__date strong {
+  display: block;
+  font-size: 1rem;
+  line-height: 1.1;
+}
+
+.acadEventRow__body {
+  min-width: 0;
+  flex: 1;
+}
+
+.acadEventRow__body h4 {
+  margin: 0 0 2px;
+  font-size: 0.9rem;
+}
+
+.acadEventRow__body p {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--color-ink-500);
+}
+
+.acadBarRows {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.acadBarRow {
+  display: grid;
+  grid-template-columns: minmax(90px, 1.2fr) minmax(80px, 2fr) auto;
+  gap: 10px;
+  align-items: center;
+  font-size: 0.78rem;
+  color: var(--color-ink-700);
+}
+
+.acadBarRow strong {
+  font-weight: 700;
+  color: var(--color-ink-900);
+  overflow-wrap: anywhere;
+}
+
+.acadGradePill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  font-weight: 800;
+  font-size: 0.78rem;
+  background: var(--color-forest-100, #e4efe7);
+  color: var(--color-forest-800);
+}
+
+.acadGradePill--pending {
+  background: var(--color-gold-100);
+  color: #8a641f;
+}
+
+.acadGradePill--fail {
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+}
+
+.acadQuestion {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-line);
+  background: var(--color-ivory-50);
+}
+
+.acadQuestion__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--color-ink-900);
+}
+
+.acadChoice {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--color-line);
+  background: var(--bg-card);
+  font-size: 0.82rem;
+  color: var(--color-ink-800);
+  cursor: pointer;
+}
+
+.acadChoice input {
+  margin-top: 2px;
+  accent-color: var(--color-forest-700);
+}
+
+.acadAttemptTimer {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--color-gold-100);
+  color: #8a641f;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.acadMeterList {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.acadMeterRow {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 0.8rem;
+}
+
+.acadMeterRow__head {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--color-ink-700);
+}
+
+.acadBreakdown {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 10px;
+}
+
+.acadBreakdown__cell {
+  padding: 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-line);
+  background: var(--color-ivory-50);
+}
+
+.acadBreakdown__cell span {
+  display: block;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--color-ink-500);
+}
+
+.acadBreakdown__cell strong {
+  display: block;
+  margin-top: 3px;
+  font-size: 1.05rem;
+  color: var(--color-ink-900);
+}
+
+.acadAdminSubtabs .acadSubtabs {
+  border-radius: var(--radius-md);
+}
+
+@media (max-width: 980px) {
+  .acadTwoCol,
+  .acadSplit {
+    grid-template-columns: 1fr;
+  }
+
+  .acadFormGrid--three {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 620px) {
+  .acadFormGrid,
+  .acadTwoCol--even,
+  .acadFormGrid--three {
+    grid-template-columns: 1fr;
+  }
+
+  .acadToolbar .ui-field {
+    flex-basis: 100%;
+  }
+}

@@ -14,7 +14,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Laravel\Sanctum\HasApiTokens;
 
-#[Fillable(['name', 'email', 'password'])]
+#[Fillable([
+    'name',
+    'email',
+    'password',
+])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -35,6 +39,16 @@ class User extends Authenticatable
             'is_active' => 'boolean',
             'deactivated_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Stable public identifier for user references. The legacy users table
+     * uses numeric primary keys, so expose the primary key as a string rather
+     * than returning null in newer academic resources.
+     */
+    public function getPublicIdAttribute(): string
+    {
+        return (string) $this->getKey();
     }
 
     public function isActive(): bool
@@ -64,6 +78,34 @@ class User extends Authenticatable
     public function isStudent(): bool
     {
         return $this->hasRole(UserRole::Student);
+    }
+
+    /**
+     * Academic faculty affiliation for staff accounts.
+     *
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<Faculty, $this>
+     */
+    public function faculty(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(Faculty::class);
+    }
+
+    /**
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<Department, $this>
+     */
+    public function department(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(Department::class);
+    }
+
+    /**
+     * Academic program for student accounts.
+     *
+     * @return \Illuminate\Database\Eloquent\Relations\BelongsTo<Program, $this>
+     */
+    public function program(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(Program::class);
     }
 
     /**
@@ -200,5 +242,35 @@ class User extends Authenticatable
     public function certificates(): HasMany
     {
         return $this->hasMany(Certificate::class);
+    }
+
+    public function submissions(): HasMany
+    {
+        return $this->hasMany(AssignmentSubmission::class);
+    }
+
+    public function assessmentAttempts(): HasMany
+    {
+        return $this->hasMany(AssessmentAttempt::class);
+    }
+
+    public function attendanceRecords(): HasMany
+    {
+        return $this->hasMany(AttendanceRecord::class);
+    }
+
+    public function courseGrades(): HasMany
+    {
+        return $this->hasMany(CourseGrade::class);
+    }
+
+    public function authoredAnnouncements(): HasMany
+    {
+        return $this->hasMany(Announcement::class, 'author_id');
+    }
+
+    public function activityLogs(): HasMany
+    {
+        return $this->hasMany(ActivityLog::class);
     }
 }

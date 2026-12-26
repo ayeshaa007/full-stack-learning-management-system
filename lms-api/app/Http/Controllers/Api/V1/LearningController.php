@@ -27,8 +27,8 @@ class LearningController extends Controller
         $enrollment = $this->enrollmentFor((int) $request->user()->id, (int) $course->id);
         $learningService->recordAccess($enrollment);
 
-        $enrollment->load(['course.category', 'course.instructor']);
-        $course->load(['category', 'instructor', 'modules.lessons']);
+        $enrollment->load(['course.category', 'course.instructor', 'course.faculty', 'course.department', 'course.program', 'course.semester.academicSession']);
+        $course->load(['category', 'instructor', 'faculty', 'department', 'program', 'semester.academicSession', 'modules.lessons']);
         $progress = $learningService->progressFor($enrollment);
 
         return ApiResponse::success([
@@ -107,6 +107,7 @@ class LearningController extends Controller
         $enrollment = Enrollment::query()
             ->where('user_id', $userId)
             ->where('course_id', $courseId)
+            ->approved()
             ->first();
 
         if ($enrollment === null) {

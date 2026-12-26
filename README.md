@@ -150,6 +150,10 @@ npm run lint
 npm run build
 npm audit
 
+# Backend tests use a dedicated MySQL database named lms_testing (never lms_db).
+# Create it once if missing:
+# mysql -u root -e "CREATE DATABASE IF NOT EXISTS lms_testing CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+
 # Backend (from lms-api/)
 php artisan test
 composer audit

@@ -27,6 +27,7 @@ class AdminDashboardTest extends TestCase
     public function test_dashboard_returns_real_persisted_statistics_and_recent_activity(): void
     {
         config(['commerce.currency' => 'USD']);
+        $this->freezeTime();
 
         $admin = User::factory()->admin()->create(['name' => 'Ada Admin']);
         $instructor = User::factory()->instructor()->create(['name' => 'Ian Instructor']);

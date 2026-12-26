@@ -30,6 +30,7 @@ class QaService
             $enrolled = Enrollment::query()
                 ->where('user_id', $student->id)
                 ->where('course_id', $lockedCourse->id)
+                ->approved()
                 ->exists();
 
             if (! $enrolled) {

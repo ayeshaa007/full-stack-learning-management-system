@@ -39,11 +39,11 @@ const CourseSidebar = () => {
       <div className="category">
         <h3>Category</h3>
         {categoriesLoading ? (
-          <p style={{ color: "#5B6472" }}>Loading categories...</p>
+          <p className="ui-muted">Loading categories...</p>
         ) : categoriesError ? (
-          <p style={{ color: "#A5301F" }}>{categoriesError}</p>
+          <p className="catalogError">{categoriesError}</p>
         ) : categories.length === 0 ? (
-          <p style={{ color: "#5B6472" }}>No categories available.</p>
+          <p className="ui-muted">No categories available.</p>
         ) : (
           categories.map((category) => (
             <label key={category.slug}>

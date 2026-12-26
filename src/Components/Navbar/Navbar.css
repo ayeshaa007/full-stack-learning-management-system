@@ -1,430 +1,418 @@
-.navbar{
-    width: 100%;
-    background-color: #FFFFFF;
-    position: sticky;
-    top: 0;
-    z-index: 100;
-    border-bottom: 0.5px solid #DCE6F0;
+.navbar {
+  position: sticky;
+  top: 0;
+  z-index: 200;
+  width: 100%;
+  background: rgba(251, 248, 241, 0.86);
+  backdrop-filter: blur(14px) saturate(140%);
+  border-bottom: 1px solid rgba(228, 218, 203, 0.85);
 }
 
-nav{
-    display: flex;
-    flex-direction: row;
-    justify-content: space-between;
-    padding: 7px 40px;
-align-items: center;
+.navbar__inner {
+  height: var(--nav-height);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
 }
 
-nav span{
-    gap: 7px;
-    display: flex;
-    justify-content: center;
-    cursor: pointer;
+.navbar__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  flex-shrink: 0;
+  color: var(--color-forest-900);
 }
 
-nav span img{
-width: 30px;
-height: 30px;
+.navbar__mark {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 13px;
+  background: linear-gradient(145deg, var(--color-forest-800), var(--color-forest-950));
+  box-shadow: 0 8px 18px -10px rgba(12, 38, 31, 0.7);
+  overflow: hidden;
 }
 
-nav span span{
-    font-size: 20px;
-    text-align: center;
-    font-weight: bold;
-    color: #1F3A5F;
-    margin: auto;
+.navbar__mark img {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
 }
 
-nav ul{
-    display: flex;
-    flex-direction: row;
-    gap: 30px;
-    list-style-type: none;
+.navbar__brandText {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
 }
 
-nav ul a li{
-font-size: 17px;
-color: #9AA3AF;
-cursor: pointer;
+.navbar__brandText strong {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  letter-spacing: -0.02em;
+  color: var(--color-forest-900);
 }
 
-nav ul li:hover{
-    color: #1F3A5F;
+.navbar__brandText small {
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-ink-500);
 }
 
-nav ul  a.active li{
-    color: #1F3A5F;
-    text-decoration: underline;
+.navbar__menu {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  flex: 1;
+  min-width: 0;
 }
 
-nav .btns{
-    display: flex;
-    align-items: center;
-   gap: 10px;
-   color: #5B6472;
+.navbar__links {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  list-style: none;
+  margin: 0 0 0 auto;
+  padding: 0;
 }
 
-.loginBtn{
-    padding: 2px 5px;
-    font-size:17px;
-    border: none;
-    background: none;
-    cursor: pointer;
-    
+.navbar__link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 13px;
+  border-radius: var(--radius-pill);
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--color-ink-500);
+  transition: color var(--duration-fast) ease, background-color var(--duration-fast) ease;
+  white-space: nowrap;
 }
 
-.loginBtn:hover{
-    color: #9AA3AF;
+.navbar__link:hover {
+  color: var(--color-forest-900);
+  background: rgba(223, 209, 185, 0.28);
 }
 
-.signupBtn{
-     padding: 10px;
-    font-size:17px;
-    border: none;
-    background-color: #D9A441;
-    border-radius: 10px;
-    cursor: pointer;
+.navbar__link.is-active {
+  color: var(--color-forest-900);
+  background: var(--color-sage-100);
 }
 
-.signupBtn:hover{
-     background-color: #C08F32;
+.navbar__actions {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-shrink: 0;
 }
 
-nav a{
-    text-decoration: none;
+.navbar__account {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 5px 13px 5px 5px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-line);
+  background: var(--bg-card);
+  color: var(--color-forest-900);
+  transition: border-color var(--duration-fast) ease, box-shadow var(--duration-fast) ease;
+  max-width: 210px;
 }
 
-/* On wide screens the wrapper disappears so the layout is exactly as before. */
-.navMenu{
-    display: contents;
+.navbar__account:hover {
+  border-color: var(--color-sage-200);
+  box-shadow: var(--shadow-xs);
 }
 
-.menuToggle{
+.navbar__avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  background: var(--color-forest-800);
+  color: var(--text-inverse);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.navbar__accountText {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+  min-width: 0;
+}
+
+.navbar__accountText strong {
+  font-size: 0.78rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.navbar__accountText small {
+  font-size: 0.66rem;
+  color: var(--color-ink-500);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 118px;
+}
+
+.navbar__iconBtn {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid var(--color-line);
+  background: var(--bg-card);
+  color: var(--color-ink-700);
+  transition: background-color var(--duration-fast) ease, color var(--duration-fast) ease;
+}
+
+.navbar__iconBtn:hover {
+  background: var(--color-clay-100);
+  color: var(--color-clay-600);
+}
+
+.navbar__toggle {
+  display: none;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border-radius: 12px;
+  border: 1px solid var(--color-line);
+  background: var(--bg-card);
+  color: var(--color-forest-900);
+}
+
+@media (max-width: 1080px) {
+  .navbar__link { padding: 8px 10px; font-size: 0.84rem; }
+  .navbar__links { gap: 0; }
+}
+
+@media (max-width: 960px) {
+  .navbar__inner { gap: 12px; }
+  .navbar__toggle { display: grid; }
+  .navbar__menu {
     display: none;
-    background: none;
-    border: 1px solid #DCE6F0;
-    border-radius: 8px;
-    color: #1F3A5F;
-    font-size: 22px;
-    line-height: 1;
-    padding: 6px 10px;
-    cursor: pointer;
+    position: absolute;
+    top: calc(var(--nav-height) + 1px);
+    left: 0;
+    right: 0;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+    padding: 14px 20px 20px;
+    background: var(--bg-card);
+    border-bottom: 1px solid var(--color-line);
+    box-shadow: var(--shadow-md);
+    max-height: calc(100vh - var(--nav-height));
+    overflow-y: auto;
+  }
+  .navbar__menu.is-open { display: flex; }
+  .navbar__links {
+    flex-direction: column;
+    align-items: stretch;
+    margin: 0;
+    gap: 2px;
+  }
+  .navbar__link {
+    padding: 11px 14px;
+    border-radius: var(--radius-sm);
+    font-size: 0.95rem;
+  }
+  .navbar__actions {
+    flex-wrap: wrap;
+    gap: 10px;
+    padding-top: 12px;
+    border-top: 1px solid var(--color-line);
+  }
+  .navbar__account { max-width: none; flex: 1; min-width: 180px; }
+  .navbar__actions > a.ui-btn { flex: 1; }
 }
 
-@media (max-width: 900px){
-    nav{
-        padding: 7px 20px;
-    }
+/* ---------- Notification bell (themed) ---------- */
+.navbarNotifications { position: relative; display: flex; align-items: center; }
 
-    nav ul{
-        gap: 18px;
-    }
+.navbarNotificationBell {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid var(--color-line);
+  background: var(--bg-card);
+  color: var(--color-forest-900);
+  cursor: pointer;
+  padding: 0;
+  transition: background-color var(--duration-fast) ease;
 }
 
-@media (max-width: 768px){
-    nav{
-        flex-wrap: wrap;
-        padding: 8px 16px;
-    }
-
-    .menuToggle{
-        display: inline-block;
-    }
-
-    .navMenu{
-        display: none;
-        width: 100%;
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 12px;
-        padding: 10px 0 14px;
-    }
-
-    .navMenu.open{
-        display: flex;
-    }
-
-    nav ul{
-        flex-direction: column;
-        gap: 14px;
-        padding: 0;
-        margin: 0;
-    }
-
-    nav ul a li{
-        font-size: 18px;
-    }
-
-    nav .btns{
-        flex-wrap: wrap;
-    }
-}
-
-/* In-app notification bell and recent notifications dropdown */
-.navbarNotifications{
-    position: relative;
-    display: flex;
-    align-items: center;
-}
-
-.navbarNotificationBell{
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 38px;
-    height: 38px;
-    border-radius: 10px;
-    border: 1px solid #DCE6F0;
-    background-color: #FFFFFF;
-    color: #1F3A5F;
-    cursor: pointer;
-    padding: 0;
-}
-
-.navbarNotificationBell:hover{
-    background-color: #EEF4FA;
-}
-
+.navbarNotificationBell:hover { background: var(--color-ivory-100); }
 .navbarNotificationBell:focus-visible,
 .navbarNotificationTextBtn:focus-visible,
-.navbarNotificationViewAll:focus-visible{
-    outline: 2px solid #D9A441;
-    outline-offset: 2px;
+.navbarNotificationViewAll:focus-visible {
+  outline: 2px solid var(--color-clay-400);
+  outline-offset: 2px;
 }
 
-.navbarNotificationBadge{
-    position: absolute;
-    top: -7px;
-    right: -7px;
-    min-width: 19px;
-    height: 19px;
-    padding: 0 5px;
-    border-radius: 999px;
-    background-color: #A5301F;
-    color: #FFFFFF;
-    font-size: 11px;
-    font-weight: 700;
-    line-height: 19px;
-    text-align: center;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0;
-    cursor: default;
+.navbarNotificationBadge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background-color: var(--color-clay-500);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 19px;
+  text-align: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: default;
+  border: 2px solid var(--bg-page);
 }
 
-.navbarNotificationPanel{
-    position: absolute;
-    top: calc(100% + 10px);
-    right: 0;
-    width: 360px;
-    max-width: calc(100vw - 24px);
-    background-color: #FFFFFF;
-    border: 1px solid #DCE6F0;
-    border-radius: 14px;
-    box-shadow: 0 14px 34px rgba(31, 58, 95, 0.16);
-    z-index: 250;
-    overflow: hidden;
-    text-align: left;
+.navbarNotificationPanel {
+  position: absolute;
+  top: calc(100% + 12px);
+  right: 0;
+  width: 360px;
+  max-width: calc(100vw - 24px);
+  background-color: var(--bg-card);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+  z-index: 250;
+  overflow: hidden;
+  text-align: left;
 }
 
-.navbarNotificationHead{
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: 10px;
-    padding: 14px 16px 12px;
-    border-bottom: 1px solid #DCE6F0;
+.navbarNotificationHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 14px 16px 12px;
+  border-bottom: 1px solid var(--color-line);
 }
-
-.navbarNotificationTitle{
-    margin: 0;
-    color: #1F3A5F;
-    font-size: 16px;
-    font-weight: 700;
+.navbarNotificationTitle { margin: 0; color: var(--color-forest-900); font-size: 15px; font-weight: 700; }
+.navbarNotificationSubtitle { margin: 3px 0 0; color: var(--color-ink-500); font-size: 12px; }
+.navbarNotificationTextBtn {
+  border: none;
+  background: transparent;
+  color: var(--color-clay-600);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 3px 0;
+  white-space: nowrap;
 }
-
-.navbarNotificationSubtitle{
-    margin: 3px 0 0;
-    color: #5B6472;
-    font-size: 12px;
+.navbarNotificationTextBtn:hover:not(:disabled) { text-decoration: underline; }
+.navbarNotificationTextBtn:disabled { color: var(--color-ink-400); cursor: not-allowed; }
+.navbarNotificationBody { max-height: 340px; overflow-y: auto; }
+.navbarNotificationState {
+  margin: 0;
+  padding: 22px 16px;
+  color: var(--color-ink-500);
+  font-size: 13px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
 }
-
-.navbarNotificationTextBtn{
-    border: none;
-    background: transparent;
-    color: #1F3A5F;
-    font-size: 12px;
-    font-weight: 700;
-    cursor: pointer;
-    padding: 3px 0;
-    white-space: nowrap;
+.navbarNotificationState p { margin: 0; }
+.navbarNotificationList { display: flex; flex-direction: column; }
+.navbarNotificationItem {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 10px 12px 10px 14px;
+  border-bottom: 1px solid var(--color-ivory-200);
+  background-color: var(--bg-card);
 }
-
-.navbarNotificationTextBtn:hover:not(:disabled){
-    text-decoration: underline;
+.navbarNotificationItem:last-child { border-bottom: none; }
+.navbarNotificationItem.is-unread { background-color: #fdf7ef; }
+.navbarNotificationItemMain {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  text-align: left;
+  padding: 0;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
 }
-
-.navbarNotificationTextBtn:disabled{
-    color: #9AA3AF;
-    cursor: not-allowed;
+.navbarNotificationItemMain:disabled { cursor: default; opacity: 0.7; }
+.navbarNotificationItemTop { display: flex; align-items: center; gap: 7px; }
+.navbarNotificationUnreadDot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: var(--color-clay-500);
+  flex-shrink: 0;
 }
+.navbarNotificationItemTitle { margin: 0; color: var(--color-forest-900); font-size: 13px; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
+.navbarNotificationItemMessage {
+  margin: 4px 0 0;
+  color: var(--color-ink-500);
+  font-size: 12px;
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.navbarNotificationItemMeta { margin: 5px 0 0; color: var(--color-ink-400); font-size: 11px; }
+.navbarNotificationReadBtn {
+  border: 1px solid var(--color-line);
+  background-color: #fff;
+  color: var(--color-forest-900);
+  border-radius: 8px;
+  padding: 5px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.navbarNotificationReadBtn:hover:not(:disabled) { background-color: var(--color-ivory-100); }
+.navbarNotificationReadBtn:disabled { opacity: 0.55; cursor: not-allowed; }
+.navbarNotificationFoot {
+  padding: 10px 14px;
+  border-top: 1px solid var(--color-line);
+  text-align: center;
+  background-color: var(--color-ivory-50);
+}
+.navbarNotificationViewAll { color: var(--color-forest-900); font-size: 13px; font-weight: 700; }
+.navbarNotificationViewAll:hover { text-decoration: underline; }
 
-.navbarNotificationBody{
-    max-height: 360px;
+@media (max-width: 960px) {
+  .navbarNotificationPanel {
+    position: fixed;
+    top: calc(var(--nav-height) + 8px);
+    left: 12px;
+    right: 12px;
+    width: auto;
+    max-width: none;
+    max-height: calc(100vh - var(--nav-height) - 24px);
     overflow-y: auto;
-}
-
-.navbarNotificationState{
-    margin: 0;
-    padding: 22px 16px;
-    color: #5B6472;
-    font-size: 14px;
-    text-align: center;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-}
-
-.navbarNotificationState p{
-    margin: 0;
-}
-
-.navbarNotificationList{
-    display: flex;
-    flex-direction: column;
-}
-
-.navbarNotificationItem{
-    display: flex;
-    align-items: flex-start;
-    gap: 6px;
-    padding: 10px 12px 10px 14px;
-    border-bottom: 1px solid #EEF4FA;
-    background-color: #FFFFFF;
-}
-
-.navbarNotificationItem:last-child{
-    border-bottom: none;
-}
-
-.navbarNotificationItem.is-unread{
-    background-color: #FFFDF8;
-}
-
-.navbarNotificationItemMain{
-    flex: 1;
-    min-width: 0;
-    border: none;
-    background: transparent;
-    text-align: left;
-    padding: 0;
-    cursor: pointer;
-    font: inherit;
-    color: inherit;
-}
-
-.navbarNotificationItemMain:disabled{
-    cursor: default;
-    opacity: 0.7;
-}
-
-.navbarNotificationItemTop{
-    display: flex;
-    align-items: center;
-    gap: 7px;
-}
-
-.navbarNotificationUnreadDot{
-    display: inline-block;
-    width: 8px;
-    height: 8px;
-    min-width: 8px;
-    padding: 0;
-    border-radius: 50%;
-    background-color: #D9A441;
-    cursor: default;
-}
-
-.navbarNotificationItemTitle{
-    margin: 0;
-    color: #1F3A5F;
-    font-size: 13px;
-    font-weight: 700;
-    line-height: 1.35;
-    overflow-wrap: anywhere;
-}
-
-.navbarNotificationItemMessage{
-    margin: 4px 0 0;
-    color: #5B6472;
-    font-size: 12px;
-    line-height: 1.4;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-}
-
-.navbarNotificationItemMeta{
-    margin: 5px 0 0;
-    color: #9AA3AF;
-    font-size: 11px;
-}
-
-.navbarNotificationReadBtn{
-    border: 1px solid #DCE6F0;
-    background-color: #FFFFFF;
-    color: #1F3A5F;
-    border-radius: 8px;
-    padding: 5px 8px;
-    font-size: 11px;
-    font-weight: 600;
-    cursor: pointer;
-    white-space: nowrap;
-}
-
-.navbarNotificationReadBtn:hover:not(:disabled){
-    background-color: #EEF4FA;
-}
-
-.navbarNotificationReadBtn:disabled{
-    opacity: 0.55;
-    cursor: not-allowed;
-}
-
-.navbarNotificationFoot{
-    padding: 10px 14px;
-    border-top: 1px solid #DCE6F0;
-    text-align: center;
-    background-color: #F7F9FC;
-}
-
-.navbarNotificationViewAll{
-    color: #1F3A5F;
-    font-size: 13px;
-    font-weight: 700;
-}
-
-.navbarNotificationViewAll:hover{
-    text-decoration: underline;
-}
-
-@media (max-width: 768px){
-    .navbarNotificationPanel{
-        position: fixed;
-        top: 58px;
-        left: 12px;
-        right: 12px;
-        width: auto;
-        max-width: none;
-        max-height: calc(100vh - 74px);
-        overflow-y: auto;
-    }
-
-    .navbarNotificationBody{
-        max-height: none;
-    }
+  }
+  .navbarNotificationBody { max-height: none; }
 }

@@ -23,7 +23,7 @@ class InstructorCourseController extends Controller
         $filters = $request->validated();
         $query = Course::query()
             ->where('instructor_id', $request->user()->id)
-            ->with(['category', 'instructor'])
+            ->with(['category', 'instructor', 'faculty', 'department', 'program', 'semester.academicSession'])
             ->withCount(['modules as modules_count', 'lessons as lessons_count']);
 
         if (isset($filters['search']) && is_string($filters['search']) && trim($filters['search']) !== '') {
@@ -66,7 +66,7 @@ class InstructorCourseController extends Controller
     {
         Gate::authorize('view', $course);
 
-        $course->load(['category', 'instructor', 'modules.lessons']);
+        $course->load(['category', 'instructor', 'faculty', 'department', 'program', 'semester.academicSession', 'modules.lessons']);
 
         return ApiResponse::success(
             new CourseResource($course, includeLessonContent: true),

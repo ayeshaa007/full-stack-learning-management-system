@@ -1,45 +1,102 @@
-.linebar{
-    display: flex;
-justify-content: space-around;
-color: black;
-background-color: #ffffff;
-height: 90px;
-padding: 10px;
-align-items: center;
-border-bottom: 0.5px solid #DCE6F0;
+.linebar {
+  background: var(--bg-card);
+  border-block: 1px solid var(--color-line);
 }
 
-.barlist{
-    display: flex;
-    flex-direction: column;
-    width: 80px;
-    height: 45px;
-    justify-content: center;
-    align-items: center;
+.linebar__inner {
+  padding-block: 20px;
 }
 
-.barlist h3{
-font-size: 25px;
-margin: 0;
-color: #1F3A5F;
+.linebar__grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
 }
 
-.barlist p{
-    font-size: 15px;
-    margin: 0;
-     color: #5B6472;
+.linebar__item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--color-ivory-50);
+  border: 1px solid var(--color-ivory-200);
 }
 
-@media (max-width: 600px){
-    .linebar{
-        height: auto;
-        flex-wrap: wrap;
-        row-gap: 18px;
-        padding: 18px 10px;
-    }
+.linebar__icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  background: var(--color-sage-100);
+  color: var(--color-forest-700);
+}
 
-    .barlist{
-        width: 50%;
-        height: auto;
-    }
+.linebar__item > div {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+  min-width: 0;
+}
+
+.linebar__item strong {
+  font-family: var(--font-display);
+  font-size: 1.55rem;
+  font-weight: 600;
+  color: var(--color-forest-900);
+}
+
+.linebar__label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--color-ink-700);
+  margin-top: 2px;
+}
+
+.linebar__item small {
+  font-size: 0.7rem;
+  color: var(--color-ink-500);
+  margin-top: 2px;
+}
+
+.linebar__error {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  color: var(--color-ink-500);
+  font-size: 0.9rem;
+  padding: 10px 0;
+}
+
+.linebar__skeletonIcon {
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  display: block;
+  flex-shrink: 0;
+}
+
+.linebar__skeletonValue {
+  display: block;
+  width: 70px;
+  height: 20px;
+  margin-bottom: 7px;
+}
+
+.linebar__skeletonLabel {
+  display: block;
+  width: 120px;
+  height: 11px;
+}
+
+@media (max-width: 980px) {
+  .linebar__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 560px) {
+  .linebar__grid { grid-template-columns: 1fr; }
 }

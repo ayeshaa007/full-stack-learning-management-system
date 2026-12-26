@@ -21,7 +21,9 @@ class AdminUserController extends Controller
         Gate::authorize('viewAny', User::class);
 
         $filters = $request->validated();
-        $query = User::query()->withCount(['courses', 'enrollments', 'orders', 'certificates']);
+        $query = User::query()
+            ->with(['faculty:id,public_id,name,code', 'department:id,public_id,name,code', 'program:id,public_id,name,code'])
+            ->withCount(['courses', 'enrollments', 'orders', 'certificates']);
 
         if (isset($filters['search']) && is_string($filters['search']) && $filters['search'] !== '') {
             $search = '%'.$filters['search'].'%';
@@ -58,6 +60,7 @@ class AdminUserController extends Controller
     {
         Gate::authorize('view', $user);
 
+        $user->load(['faculty:id,public_id,name,code', 'department:id,public_id,name,code', 'program:id,public_id,name,code']);
         $user->loadCount(['courses', 'enrollments', 'orders', 'certificates']);
 
         return ApiResponse::success(
@@ -78,6 +81,7 @@ class AdminUserController extends Controller
             $user,
             (string) $request->validated('status')
         );
+        $updated->load(['faculty:id,public_id,name,code', 'department:id,public_id,name,code', 'program:id,public_id,name,code']);
         $updated->loadCount(['courses', 'enrollments', 'orders', 'certificates']);
 
         return ApiResponse::success(

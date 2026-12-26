@@ -9,8 +9,34 @@ import {
   LoadingState,
   StatusBadge,
 } from './AdminShared';
+import { StatCard, SectionCard, StatusPill } from '../ui/DashboardBits';
+import { BarChart } from '../ui/Charts';
+import {
+  IconAward,
+  IconBook,
+  IconCalendar,
+  IconCard,
+  IconMessage,
+  IconUsers,
+} from '../ui/Icons';
 
-const AdminOverview = ({ token }) => {
+const titleCase = (value) => {
+  const text = String(value || '').trim();
+  if (!text) return '';
+  return text.charAt(0).toUpperCase() + text.slice(1);
+};
+
+const activityIcon = (type) => {
+  if (type === 'user_registered') return <IconUsers />;
+  if (type === 'course_created') return <IconBook />;
+  if (type === 'enrollment_created') return <IconAward />;
+  if (type === 'order_created' || type === 'payment_recorded') return <IconCard />;
+  if (type === 'certificate_issued') return <IconAward />;
+  if (type === 'question_created') return <IconMessage />;
+  return <IconCalendar />;
+};
+
+const AdminOverview = ({ token, onOpenTab }) => {
   const [dashboard, setDashboard] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -50,16 +76,43 @@ const AdminOverview = ({ token }) => {
   const revenue = dashboard?.revenue || {};
   const activities = Array.isArray(dashboard?.recentActivity) ? dashboard.recentActivity : [];
 
+  const roleData = [
+    { label: 'Students', value: Number(users.byRole?.student) || 0 },
+    { label: 'Instructors', value: Number(users.byRole?.instructor) || 0 },
+    { label: 'Admins', value: Number(users.byRole?.admin) || 0 },
+  ];
+
+  const courseStatusData = [
+    { label: 'Published', value: Number(courses.byStatus?.published) || 0 },
+    { label: 'Draft', value: Number(courses.byStatus?.draft) || 0 },
+  ];
+
+  const enrollmentStatusData = [
+    { label: 'Active', value: Number(enrollments.byStatus?.active) || 0 },
+    { label: 'Completed', value: Number(enrollments.byStatus?.completed) || 0 },
+  ];
+
+  const orderStatusLabels = {
+    paid: 'Paid',
+    pending: 'Pending',
+    failed: 'Failed',
+    cancelled: 'Cancelled',
+    refunded: 'Refunded',
+  };
+
   return (
-    <section className="adminSection">
+    <section className="adminSection adminOverview">
       <div className="sectionHeader">
         <div>
-          <h3>Admin overview</h3>
-          <p className="sectionHint">Live platform statistics from persisted database records.</p>
+          <span className="ui-eyebrow">Platform overview</span>
+          <h3>Institution at a glance</h3>
+          <p className="sectionHint">
+            Live statistics from persisted records — users, catalog, learning activity and verified payments.
+          </p>
         </div>
         <button
           type="button"
-          className="secondaryBtn"
+          className="ui-btn ui-btn--secondary ui-btn--sm"
           onClick={() => setRefreshKey((key) => key + 1)}
           disabled={loading}
         >
@@ -75,52 +128,83 @@ const AdminOverview = ({ token }) => {
 
       {!loading && dashboard ? (
         <>
-          <div className="statRow">
-            <div className="item">
-              <p>Total users</p>
-              <span>{users.total ?? 0}</span>
-              <small>
-                {(users.byRole?.admin ?? 0)} admins · {(users.byRole?.instructor ?? 0)} instructors ·{' '}
-                {(users.byRole?.student ?? 0)} students
-              </small>
-              <small>{users.inactive ?? 0} deactivated accounts</small>
-            </div>
-            <div className="item">
-              <p>Total courses</p>
-              <span>{courses.total ?? 0}</span>
-              <small>
-                {courses.byStatus?.published ?? 0} published · {courses.byStatus?.draft ?? 0} drafts
-              </small>
-            </div>
-            <div className="item">
-              <p>Total enrollments</p>
-              <span>{enrollments.total ?? 0}</span>
-              <small>
-                {enrollments.byStatus?.active ?? 0} active · {enrollments.byStatus?.completed ?? 0}{' '}
-                completed
-              </small>
-            </div>
-            <div className="item">
-              <p>Total orders</p>
-              <span>{orders.total ?? 0}</span>
-              <small>
-                {orders.byStatus?.paid ?? 0} paid · {orders.byStatus?.pending ?? 0} pending ·{' '}
-                {orders.byStatus?.failed ?? 0} failed · {orders.byStatus?.cancelled ?? 0} cancelled
-              </small>
-            </div>
+          <div className="dashStats">
+            <StatCard
+              label="Total users"
+              value={Number(users.total) || 0}
+              hint={`${Number(users.active) || 0} active · ${Number(users.inactive) || 0} deactivated`}
+              icon={<IconUsers />}
+            />
+            <StatCard
+              label="Courses"
+              value={Number(courses.total) || 0}
+              hint={`${Number(courses.byStatus?.published) || 0} published · ${Number(courses.byStatus?.draft) || 0} drafts`}
+              icon={<IconBook />}
+              tone="clay"
+            />
+            <StatCard
+              label="Enrollments"
+              value={Number(enrollments.total) || 0}
+              hint={`${Number(enrollments.byStatus?.active) || 0} active · ${Number(enrollments.byStatus?.completed) || 0} completed`}
+              icon={<IconAward />}
+              tone="gold"
+            />
+            <StatCard
+              label="Verified revenue"
+              value={formatMoney(revenue.verifiedCents ?? 0, revenue.currency || 'USD')}
+              hint={`${Number(revenue.verifiedPaymentsCount) || 0} succeeded payment${Number(revenue.verifiedPaymentsCount) === 1 ? '' : 's'} in ${revenue.currency || 'USD'}`}
+              icon={<IconCard />}
+            />
           </div>
 
-          <div className="overviewGrid">
-            <div className="panel">
-              <h4>Verified revenue</h4>
-              <div className="revenueValue">
-                {formatMoney(revenue.verifiedCents ?? 0, revenue.currency || 'USD')}
+          <div className="overviewGrid adminOverview__charts">
+            <SectionCard
+              title="Users by role"
+              subtitle="Distribution of accounts across the platform."
+            >
+              <BarChart data={roleData} tone="forest" />
+            </SectionCard>
+
+            <SectionCard
+              title="Catalog & learning status"
+              subtitle="Course publishing state and enrollment completion."
+            >
+              <div className="adminOverview__splitCharts">
+                <div>
+                  <p className="adminOverview__chartLabel">Courses</p>
+                  <BarChart data={courseStatusData} tone="clay" />
+                </div>
+                <div>
+                  <p className="adminOverview__chartLabel">Enrollments</p>
+                  <BarChart data={enrollmentStatusData} tone="forest" />
+                </div>
               </div>
-              <p className="panelHint">
-                {revenue.verifiedPaymentsCount ?? 0} succeeded payment
-                {(revenue.verifiedPaymentsCount ?? 0) === 1 ? '' : 's'} in {revenue.currency || 'USD'}.
-                Only verified succeeded payments are counted.
-              </p>
+            </SectionCard>
+          </div>
+
+          <div className="overviewGrid adminOverview__charts">
+            <SectionCard
+              title="Verified revenue"
+              subtitle="Only succeeded payments are counted toward revenue."
+              action={(
+                <button
+                  type="button"
+                  className="ui-btn ui-btn--ghost ui-btn--sm"
+                  onClick={() => onOpenTab && onOpenTab('orders')}
+                >
+                  View orders
+                </button>
+              )}
+            >
+              <div className="adminOverview__revenue">
+                <strong className="revenueValue">
+                  {formatMoney(revenue.verifiedCents ?? 0, revenue.currency || 'USD')}
+                </strong>
+                <p className="panelHint">
+                  {Number(revenue.verifiedPaymentsCount) || 0} succeeded payment
+                  {(Number(revenue.verifiedPaymentsCount) || 0) === 1 ? '' : 's'} in {revenue.currency || 'USD'}.
+                </p>
+              </div>
               {Array.isArray(revenue.byCurrency) && revenue.byCurrency.length > 0 ? (
                 <ul className="breakdownList">
                   {revenue.byCurrency.map((entry) => (
@@ -136,40 +220,75 @@ const AdminOverview = ({ token }) => {
               ) : (
                 <p className="panelHint">No succeeded payments have been recorded yet.</p>
               )}
-            </div>
+            </SectionCard>
 
-            <div className="panel">
-              <h4>Payments by status</h4>
-              <ul className="breakdownList">
-                {Object.entries(payments.byStatus || {}).map(([status, count]) => (
-                  <li key={status}>
-                    <StatusBadge status={status} />
-                    <strong>{count}</strong>
-                  </li>
-                ))}
-              </ul>
-              <p className="panelHint">Total payment attempts recorded: {payments.total ?? 0}</p>
-            </div>
+            <SectionCard
+              title="Commerce pipeline"
+              subtitle="Orders and payment attempts by status."
+            >
+              <div className="adminOverview__statusBlocks">
+                <div>
+                  <p className="adminOverview__chartLabel">
+                    Orders <span className="ui-badge ui-badge--neutral">{Number(orders.total) || 0} total</span>
+                  </p>
+                  <div className="adminOverview__pills">
+                    {Object.entries(orders.byStatus || {}).map(([status, count]) => (
+                      <span className="adminOverview__pillStat" key={status}>
+                        <StatusBadge status={status} />
+                        <strong>{count}</strong>
+                      </span>
+                    ))}
+                  </div>
+                  <p className="panelHint">
+                    {Object.entries(orderStatusLabels)
+                      .filter(([status]) => Number(orders.byStatus?.[status]) > 0)
+                      .map(([status, label]) => `${orders.byStatus[status]} ${label.toLowerCase()}`)
+                      .join(' · ') || 'No orders recorded yet.'}
+                  </p>
+                </div>
+                <div>
+                  <p className="adminOverview__chartLabel">
+                    Payments <span className="ui-badge ui-badge--neutral">{Number(payments.total) || 0} attempts</span>
+                  </p>
+                  <ul className="breakdownList">
+                    {Object.entries(payments.byStatus || {}).map(([status, count]) => (
+                      <li key={status}>
+                        <StatusBadge status={status} />
+                        <strong>{count}</strong>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            </SectionCard>
           </div>
 
-          <div className="panel">
-            <h4>Recent platform activity</h4>
+          <SectionCard
+            title="Recent platform activity"
+            subtitle="Latest accounts, courses, enrollments and commerce events."
+            action={(
+              <StatusPill status="neutral">{activities.length} recent events</StatusPill>
+            )}
+          >
             {activities.length === 0 ? (
-              <p className="panelHint">No platform activity has been recorded yet.</p>
+              <EmptyState>No platform activity has been recorded yet.</EmptyState>
             ) : (
-              <ul className="activityList">
+              <ul className="adminActivityList">
                 {activities.map((activity, index) => (
-                  <li className="activityItem" key={`${activity.type}-${activity.occurredAt}-${index}`}>
-                    <div>
+                  <li className="adminActivityItem" key={`${activity.type}-${activity.occurredAt}-${index}`}>
+                    <span className="adminActivityItem__icon" aria-hidden="true">
+                      {activityIcon(activity.type)}
+                    </span>
+                    <div className="adminActivityItem__main">
                       <p className="activityDescription">{activity.description}</p>
-                      <span className="activityMeta">{formatStatus(activity.type)}</span>
+                      <span className="activityMeta">{titleCase(formatStatus(activity.type))}</span>
                     </div>
                     <span className="activityTime">{formatDateTime(activity.occurredAt)}</span>
                   </li>
                 ))}
               </ul>
             )}
-          </div>
+          </SectionCard>
         </>
       ) : null}
 

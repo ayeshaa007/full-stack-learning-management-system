@@ -18,7 +18,7 @@ use Tests\TestCase;
 /**
  * Phase 11 release-validation journeys.
  *
- * Each test drives the real HTTP API through isolated SQLite test data:
+ * Each test drives the real HTTP API through isolated MySQL test data:
  * public/auth boundaries, instructor publishing, free enrollment and learning,
  * reviews/Q&A/certificates/notifications, paid sandbox checkout/webhooks,
  * admin operations, account deactivation, and token expiry.

@@ -28,6 +28,25 @@ class AdminUserResource extends JsonResource
             'status' => $isActive ? 'active' : 'inactive',
             'isActive' => $isActive,
             'deactivatedAt' => $this->deactivated_at?->toISOString(),
+            'academicIdentifier' => $this->academic_identifier,
+            'faculty' => $this->relationLoaded('faculty') && $this->faculty !== null ? [
+                'id' => $this->faculty->public_id,
+                'name' => $this->faculty->name,
+                'code' => $this->faculty->code,
+            ] : null,
+            'department' => $this->relationLoaded('department') && $this->department !== null ? [
+                'id' => $this->department->public_id,
+                'name' => $this->department->name,
+                'code' => $this->department->code,
+            ] : null,
+            'program' => $this->relationLoaded('program') && $this->program !== null ? [
+                'id' => $this->program->public_id,
+                'name' => $this->program->name,
+                'code' => $this->program->code,
+            ] : null,
+            'facultyId' => $this->faculty?->public_id,
+            'departmentId' => $this->department?->public_id,
+            'programId' => $this->program?->public_id,
             'createdAt' => $this->created_at?->toISOString(),
             'updatedAt' => $this->updated_at?->toISOString(),
         ];

@@ -49,6 +49,20 @@ class EnrollmentService
             $enrollment->enrolled_at = now();
             $enrollment->completed_at = null;
             $enrollment->last_accessed_at = now();
+
+            if ((bool) $locked->requires_enrollment_approval) {
+                // Administrators review the request before content access opens.
+                $enrollment->approval_status = 'pending';
+                $enrollment->approved_by = null;
+                $enrollment->approved_at = null;
+                $enrollment->decision_note = null;
+                $enrollment->save();
+
+                return $enrollment;
+            }
+
+            $enrollment->approval_status = 'approved';
+            $enrollment->approved_at = now();
             $enrollment->save();
 
             $this->notifications->notify(
@@ -86,6 +100,8 @@ class EnrollmentService
             $enrollment->enrolled_at = now();
             $enrollment->completed_at = null;
             $enrollment->last_accessed_at = now();
+            $enrollment->approval_status = 'approved';
+            $enrollment->approved_at = now();
             $enrollment->save();
 
             $student = User::query()->find($order->user_id);

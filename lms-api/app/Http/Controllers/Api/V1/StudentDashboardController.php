@@ -19,7 +19,7 @@ class StudentDashboardController extends Controller
 
         $enrollments = Enrollment::query()
             ->where('user_id', $request->user()->id)
-            ->with(['course.category', 'course.instructor'])
+            ->with(['course.category', 'course.instructor', 'course.faculty', 'course.department', 'course.program', 'course.semester.academicSession'])
             ->orderByDesc('enrolled_at')
             ->orderByDesc('id')
             ->get();
