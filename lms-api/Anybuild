@@ -31,10 +31,11 @@ build = php_build(
 )
 
 # Serve Laravel's public directory on the port Anybuild provides ($PORT).
-# The post-deployment job only runs the read-only demo:inspect snapshot here;
-# reviewed seeding happens via an explicit follow-up deployment of the
-# idempotent `php artisan demo:seed` command. Never run migrate:fresh or
-# destructive seeders against production.
+# The post-deployment job runs the reviewed, additive, idempotent portfolio
+# seeder (`php artisan demo:seed`), which only creates missing demo records and
+# never updates or removes existing users, courses or commerce data. Re-running
+# it reports a zero delta. Never run migrate:fresh or destructive seeders
+# against production. Use `php artisan demo:inspect` for a read-only snapshot.
 php_serve(
     config,
     build,
@@ -42,7 +43,7 @@ php_serve(
     provider = "laravel",
     commands = {
         "start": "php -S 0.0.0.0:$PORT -t public",
-        "after_deploy": "php artisan demo:inspect",
+        "after_deploy": "php artisan demo:seed",
     },
     prepare = laravel_prepare(config, build.app),
 )
