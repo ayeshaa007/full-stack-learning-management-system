@@ -14,6 +14,7 @@ dist-ssr
 .env
 .env.*
 !.env.example
+!.env.production
 
 # Laravel backend local files
 lms-api/.env
