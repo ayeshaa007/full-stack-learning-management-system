@@ -1,4 +1,4 @@
-import { env } from '../config/env';
+import { env } from '../config/env.js';
 
 export class ApiError extends Error {
   constructor(message, { status = 0, data = null, errors = null } = {}) {
@@ -13,7 +13,10 @@ export class ApiError extends Error {
 export class ApiClient {
   constructor({ baseUrl = env.apiBaseUrl, fetchImpl = fetch } = {}) {
     this.baseUrl = baseUrl;
-    this.fetchImpl = fetchImpl;
+    // Native fetch performs a Window brand check and throws "Illegal invocation"
+    // when called as an object method. Bind it to the global context; this also
+    // keeps injected test implementations intact.
+    this.fetchImpl = fetchImpl.bind(globalThis);
   }
 
   buildUrl(path) {
