@@ -11,7 +11,7 @@ class AuthTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const USER_KEYS = ['id', 'name', 'email', 'role', 'createdAt'];
+    private const USER_KEYS = ['id', 'name', 'email', 'role', 'isDemo', 'createdAt'];
 
     public function test_student_can_register_and_receives_safe_user_and_token(): void
     {

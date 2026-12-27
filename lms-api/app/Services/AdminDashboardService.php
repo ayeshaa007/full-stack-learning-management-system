@@ -21,23 +21,40 @@ class AdminDashboardService
 {
     /**
      * Build dashboard statistics and recent activity from persisted records only.
+     * Demo administrators receive an aggregate view of shared demo records only.
      *
      * @return array<string, mixed>
      */
-    public function summary(): array
+    public function summary(?User $viewer = null): array
     {
-        $usersByRole = $this->groupCounts(User::class, 'role', UserRole::values());
-        $usersTotal = array_sum($usersByRole);
-        $inactiveUsers = User::query()->where('is_active', false)->count();
+        $demoAdmin = $viewer?->isDemoAdmin() ?? false;
+        $demoIds = $demoAdmin ? User::demoAccountIds() : [];
+        $userScope = $demoAdmin
+            ? fn ($query) => $query->whereIn('email', User::demoEmails())
+            : null;
+        $courseScope = $demoAdmin
+            ? fn ($query) => $query->whereIn('instructor_id', $demoIds)
+            : null;
+        $demoUserScope = $demoAdmin
+            ? fn ($query) => $query->whereIn('user_id', $demoIds)
+            : null;
 
-        $coursesByStatus = $this->groupCounts(Course::class, 'status', CourseStatus::values());
-        $enrollmentsByStatus = $this->groupCounts(Enrollment::class, 'status', EnrollmentStatus::values());
-        $ordersByStatus = $this->groupCounts(Order::class, 'status', OrderStatus::values());
-        $paymentsByStatus = $this->groupCounts(Payment::class, 'status', PaymentStatus::values());
+        $usersByRole = $this->groupCounts(User::class, 'role', UserRole::values(), $userScope);
+        $usersTotal = array_sum($usersByRole);
+        $inactiveUsers = User::query()
+            ->when($demoAdmin, fn ($query) => $query->whereIn('email', User::demoEmails()))
+            ->where('is_active', false)
+            ->count();
+
+        $coursesByStatus = $this->groupCounts(Course::class, 'status', CourseStatus::values(), $courseScope);
+        $enrollmentsByStatus = $this->groupCounts(Enrollment::class, 'status', EnrollmentStatus::values(), $demoUserScope);
+        $ordersByStatus = $this->groupCounts(Order::class, 'status', OrderStatus::values(), $demoUserScope);
+        $paymentsByStatus = $this->groupCounts(Payment::class, 'status', PaymentStatus::values(), $demoUserScope);
 
         $configuredCurrency = strtoupper((string) config('commerce.currency', 'USD'));
         $revenueRows = Payment::query()
             ->where('status', PaymentStatus::Succeeded->value)
+            ->when($demoAdmin, fn ($query) => $query->whereIn('user_id', $demoIds))
             ->selectRaw('currency, COUNT(*) as payments_count, COALESCE(SUM(amount_cents), 0) as verified_cents')
             ->groupBy('currency')
             ->orderBy('currency')
@@ -83,18 +100,24 @@ class AdminDashboardService
                 'verifiedPaymentsCount' => $defaultRevenue ? $defaultRevenue['paymentsCount'] : 0,
                 'byCurrency' => $byCurrency,
             ],
-            'recentActivity' => $this->recentActivity(),
+            'recentActivity' => $this->recentActivity($demoAdmin, $demoIds),
         ];
     }
 
     /**
      * @param  class-string<\Illuminate\Database\Eloquent\Model>  $modelClass
      * @param  list<string>  $values
+     * @param  (callable(\Illuminate\Database\Eloquent\Builder): void)|null  $scope
      * @return array<string, int>
      */
-    private function groupCounts(string $modelClass, string $column, array $values): array
+    private function groupCounts(string $modelClass, string $column, array $values, ?callable $scope = null): array
     {
-        $rows = $modelClass::query()
+        $query = $modelClass::query();
+        if ($scope !== null) {
+            $scope($query);
+        }
+
+        $rows = $query
             ->selectRaw("{$column} as status_value, COUNT(*) as aggregate")
             ->groupBy($column)
             ->pluck('aggregate', 'status_value');
@@ -108,13 +131,15 @@ class AdminDashboardService
     }
 
     /**
+     * @param  list<int>  $demoIds
      * @return list<array<string, mixed>>
      */
-    private function recentActivity(): array
+    private function recentActivity(bool $demoAdmin = false, array $demoIds = []): array
     {
         $activities = collect();
 
         User::query()
+            ->when($demoAdmin, fn ($query) => $query->whereIn('email', User::demoEmails()))
             ->latest('created_at')
             ->latest('id')
             ->limit(5)
@@ -129,6 +154,7 @@ class AdminDashboardService
             });
 
         Course::query()
+            ->when($demoAdmin, fn ($query) => $query->whereIn('instructor_id', $demoIds))
             ->with('instructor:id,name')
             ->latest('created_at')
             ->latest('id')
@@ -145,6 +171,7 @@ class AdminDashboardService
             });
 
         Enrollment::query()
+            ->when($demoAdmin, fn ($query) => $query->whereIn('user_id', $demoIds))
             ->with(['user:id,name', 'course:id,title'])
             ->latest('created_at')
             ->latest('id')
@@ -161,6 +188,7 @@ class AdminDashboardService
             });
 
         Order::query()
+            ->when($demoAdmin, fn ($query) => $query->whereIn('user_id', $demoIds))
             ->latest('created_at')
             ->latest('id')
             ->limit(5)
@@ -175,6 +203,7 @@ class AdminDashboardService
             });
 
         Payment::query()
+            ->when($demoAdmin, fn ($query) => $query->whereIn('user_id', $demoIds))
             ->latest('created_at')
             ->latest('id')
             ->limit(5)
@@ -189,6 +218,7 @@ class AdminDashboardService
             });
 
         Certificate::query()
+            ->when($demoAdmin, fn ($query) => $query->whereIn('user_id', $demoIds))
             ->latest('issued_at')
             ->latest('id')
             ->limit(5)
@@ -202,6 +232,7 @@ class AdminDashboardService
             });
 
         CourseReview::query()
+            ->when($demoAdmin, fn ($query) => $query->whereIn('user_id', $demoIds))
             ->with(['user:id,name', 'course:id,title'])
             ->latest('created_at')
             ->latest('id')
@@ -218,6 +249,7 @@ class AdminDashboardService
             });
 
         CourseQuestion::query()
+            ->when($demoAdmin, fn ($query) => $query->whereIn('user_id', $demoIds))
             ->with(['user:id,name', 'course:id,title'])
             ->latest('created_at')
             ->latest('id')

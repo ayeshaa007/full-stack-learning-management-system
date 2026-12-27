@@ -25,6 +25,10 @@ class AdminUserController extends Controller
             ->with(['faculty:id,public_id,name,code', 'department:id,public_id,name,code', 'program:id,public_id,name,code'])
             ->withCount(['courses', 'enrollments', 'orders', 'certificates']);
 
+        if ($request->user()->isDemoAdmin()) {
+            $query->whereIn('email', User::demoEmails());
+        }
+
         if (isset($filters['search']) && is_string($filters['search']) && $filters['search'] !== '') {
             $search = '%'.$filters['search'].'%';
             $query->where(function ($builder) use ($search): void {

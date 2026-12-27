@@ -8,6 +8,7 @@ use App\Http\Requests\Admin\ModerateCourseRequest;
 use App\Http\Requests\Admin\UpdateAdminCourseStatusRequest;
 use App\Http\Resources\AdminCourseResource;
 use App\Models\Course;
+use App\Models\User;
 use App\Services\CourseService;
 use App\Support\ApiResponse;
 use App\Support\Pagination;
@@ -25,6 +26,10 @@ class AdminCourseController extends Controller
         $query = Course::query()
             ->with(['category', 'instructor', 'faculty', 'department', 'program', 'semester.academicSession'])
             ->withCount(['modules as modules_count', 'lessons as lessons_count', 'enrollments', 'orders']);
+
+        if ($request->user()->isDemoAdmin()) {
+            $query->whereIn('instructor_id', User::demoAccountIds());
+        }
 
         if (isset($filters['search']) && is_string($filters['search']) && $filters['search'] !== '') {
             $search = '%'.$filters['search'].'%';

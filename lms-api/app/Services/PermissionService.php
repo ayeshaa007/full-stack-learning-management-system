@@ -8,12 +8,27 @@ use App\Models\User;
 class PermissionService
 {
     /**
+     * The shared demo administrator is read-only and has no access to real
+     * accounts, commerce records, governance settings or audit activity.
+     *
+     * @var list<string>
+     */
+    private const DEMO_ADMIN_PERMISSIONS = [
+        'view_academics',
+        'view_grades',
+    ];
+
+    /**
      * Check a persisted role permission. Missing rows fall back to the
      * built-in permission matrix so new permissions remain usable until an
      * administrator explicitly configures them.
      */
     public function allows(User $user, string $permission): bool
     {
+        if ($user->isDemoAdmin()) {
+            return in_array($permission, self::DEMO_ADMIN_PERMISSIONS, true);
+        }
+
         $role = $user->role instanceof \App\Enums\UserRole ? $user->role->value : (string) $user->role;
         $row = RolePermission::query()
             ->where('role', $role)

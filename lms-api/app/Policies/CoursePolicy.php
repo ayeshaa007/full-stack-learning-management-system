@@ -76,17 +76,27 @@ class CoursePolicy
 
     public function adminView(User $user, Course $course): bool
     {
-        return $user->isAdmin();
+        if (! $user->isAdmin()) {
+            return false;
+        }
+
+        if (! $user->isDemoAdmin()) {
+            return true;
+        }
+
+        $course->loadMissing('instructor');
+
+        return (bool) $course->instructor?->isDemoAccount();
     }
 
     public function moderate(User $user, Course $course): bool
     {
-        return $user->isAdmin();
+        return $user->isAdmin() && ! $user->isDemoAdmin();
     }
 
     public function adminChangeStatus(User $user, Course $course): bool
     {
-        return $user->isAdmin();
+        return $user->isAdmin() && ! $user->isDemoAdmin();
     }
 
     public function askQuestion(User $user, Course $course): bool

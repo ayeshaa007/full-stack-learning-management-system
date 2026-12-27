@@ -47,7 +47,7 @@ class AdminAcademicController extends Controller
                 ->all(),
             'programs' => Program::query()
                 ->with('department:id,public_id,name,code,faculty_id', 'department.faculty:id,public_id,name,code')
-                ->withCount('courses')
+                ->withCount($this->scopedCourseCount($request->user()))
                 ->orderBy('name')
                 ->get()
                 ->map(fn (Program $program): array => $this->serializeProgram($program))
@@ -89,7 +89,7 @@ class AdminAcademicController extends Controller
         } elseif ($model instanceof Faculty) {
             $model->loadCount('departments');
         } elseif ($model instanceof Program) {
-            $model->loadCount('courses');
+            $model->loadCount($this->scopedCourseCount($request->user()));
         }
 
         return ApiResponse::success(
@@ -168,6 +168,27 @@ class AdminAcademicController extends Controller
             new AdminUserResource($updated),
             'User academic assignment updated successfully.'
         );
+    }
+
+    /**
+     * Demo administrators only count shared demonstration courses.
+     *
+     * @return array<string, \Closure>
+     */
+    private function scopedCourseCount(User $actor): array
+    {
+        return [
+            'courses as courses_count' => $this->scopedCourseCountClosure($actor),
+        ];
+    }
+
+    private function scopedCourseCountClosure(User $actor): \Closure
+    {
+        return function ($builder) use ($actor): void {
+            if ($actor->isDemoAdmin()) {
+                $builder->whereIn('instructor_id', User::demoAccountIds());
+            }
+        };
     }
 
     /**

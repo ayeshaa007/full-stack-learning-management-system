@@ -48,11 +48,88 @@ Authentication, the **course catalog/category/detail** screens, the **instructor
 
 ---
 
+## Public portfolio demo
+
+The deployed portfolio uses three **shared public demonstration accounts**. Their credentials are intentionally public and are safe to share with reviewers, but they are **not private accounts**: anyone who knows them can sign in as the demo student or demo instructor and change that demo account's data. Never reuse these passwords anywhere else.
+
+| Role | Email | Password | Academic placement / purpose |
+| --- | --- | --- | --- |
+| Student | `student.demo@example.com` | `demostu1234` | BSc Computer Science (`bsc-computer-science`), Computing & Engineering; approved in three demo courses with sample progress, two reviews and two questions. |
+| Instructor | `teacher.demo@example.com` | `demotea1234` | Software Engineering department, Computing & Engineering; owns all nine published demo courses and has answered the two demo student questions. |
+| Admin | `admin.demo@example.com` | `demoadm1234` | Read-only demonstration administrator; sees demo records only (see [Demo administrator restrictions](#demo-administrator-restrictions)). |
+
+Real administrators are still created only with `php artisan admin:create`.
+
+### Seeded portfolio data
+
+`php artisan demo:seed` is the explicit, reviewed, idempotent entrypoint for this portfolio data. It is **not** run by `php artisan db:seed` / `DatabaseSeeder`. It orchestrates the existing `CategorySeeder` and `AcademicStructureSeeder` (both create-only `firstOrCreate` seeders) followed by `DemoAccountSeeder`, a demo-admin role check and `DemoCourseSeeder`.
+
+Demo records created when missing (stable keys are the demo emails, course codes and academic slugs):
+
+- **3** demo accounts (student, instructor, read-only admin), active and email-verified with the roles/placements above. If the shared academic structure is absent, the reused academic seeder creates **1** institution, **3** faculties, **4** departments, **5** programs, **1** active session and **2** semesters; existing units are never modified.
+- **9** published, free (`price_cents = 0`) demo courses across all **6** existing categories: `web-development` (2), `app-development` (1), `graphic-designing` (2), `database` (2), `speaking-languages` (1), `digital-marketing` (1). Each course has a unique course code (`DEMO-WEB-101`, `DEMO-WEB-201`, `DEMO-APP-101`, `DEMO-DES-101`, `DEMO-DES-201`, `DEMO-DB-101`, `DEMO-DB-201`, `DEMO-LANG-101`, `DEMO-MKT-101`), is owned by the demo instructor, is allocated to an existing faculty/department/program/semester (`bsc-software-engineering`, `bsc-computer-science`, `msc-data-science`, `ba-graphic-design`, `bba-business-administration`), and has **2 modules** and **4 lessons** in valid video/article formats (**18 modules, 36 lessons**).
+- **3** approved active demo-student enrollments: `DEMO-WEB-101` (3 of 4 lessons complete), `DEMO-DB-101` (2 of 4) and `DEMO-MKT-101` (1 of 4) = **6 lesson completions**.
+- **2** course reviews (one 5-star on `DEMO-WEB-101`, one 4-star on `DEMO-DB-101`) with server-calculated course rating summaries.
+- **2** course questions and **2** instructor answers on `DEMO-WEB-101` and `DEMO-DB-101`.
+- **0** demo orders, payments or certificates. No payment transaction is created or implied by the demo data, and all demo courses are free.
+
+Idempotency and preservation rules:
+
+- Re-running `demo:seed` creates only missing demo records; it never deletes, overwrites or duplicates existing records, and it never changes non-demo users, categories, academic units or courses (even if a category slug or demo email already exists with customized data).
+- Existing records with a demo email or code are left untouched; the orchestrator fails loudly if an existing demo account does not have the expected role.
+- `php artisan demo:inspect` is a read-only JSON snapshot (`DemoPortfolioReport`) used before/after seeding; it contains counts and demo account roles/active flags only, never passwords or tokens. `php artisan demo:seed` prints the before/after delta plus the after snapshot.
+- Never seed the local `lms_db` or `lms_testing` databases by hand. Automated tests use `RefreshDatabase` against `lms_testing`; for production, review the current snapshot first, then run only this dedicated idempotent command in the deployed environment (for the Wasmer deployment, through the `after_deploy` post-deployment job and its logs) and verify the reported counts and that existing real records were preserved.
+
+### Demo administrator restrictions
+
+The shared demo admin is intentionally read-only and isolated from real accounts and commerce data, enforced in the Laravel API (permissions, policies and query scoping) and reflected in the admin UI:
+
+- **Permission allowlist:** only `view_academics` and `view_grades` are granted. Writes and governance/commerce permissions are denied, so admin routes for enrollments, calendar events, role permissions, analytics/reports and activity logs return `403`. Read-only academic structure GET endpoints remain available with demo-scoped course counts; all academic writes/allocations/admissions decisions are denied.
+- **Users:** `GET /api/v1/admin/users` lists only the three demo accounts and `GET /api/v1/admin/users/{user}` returns `403` for real users. Account status changes (`PATCH .../status`), academic-placement changes and all account-management actions are denied.
+- **Courses:** `GET /api/v1/admin/courses` lists only demo-instructor courses; real courses return `403` on detail/update/status/allocate routes, and moderation/status/update/allocate actions are denied even for demo courses. Category list/detail course counts are scoped to demo courses; category create/update/delete are denied.
+- **Dashboard:** stats, recent activity and revenue/order/payment/enrollment totals are computed only from demo records (so real student, course and commerce data are never exposed); the UI also hides revenue/commerce cards.
+- **Orders and enrollments:** order list/detail and enrollment list/detail/decision endpoints return `403`; no order/payment mutations or deletion routes exist.
+- **Admin UI:** for a signed-in demo admin, the Orders and Academic tabs are hidden; Overview, Users, Courses and Categories render in read-only mode with mutation controls omitted/disabled and clear demo-scope messaging.
+- Real administrators (`isDemoAdmin() === false`) keep the full admin console, permissions and cross-platform access.
+- The safe user payload returned by `/login`, `/register` and `GET /api/v1/user` includes an `isDemo` flag; the admin UI uses it to switch to read-only demo mode.
+
+### Course photography and attribution
+
+All nine course thumbnails are stored locally under `lms-api/public/images/courses/` (1200px-wide, visually reviewed, optimized JPEGs, roughly 44–141 KB each) and are tracked in the repository. `Course.thumbnail` stores the root-relative path `/images/courses/<file>.jpg`; `CourseResource` resolves it to an absolute URL on the API host (including in `AdminCourseResource`, which delegates to it), so thumbnails load correctly when the frontend and API are on separate hosts (for example Vercel frontend + Wasmer API). The Wasmer `start` command serves the Laravel `public/` directory, which serves these files.
+
+Sources are royalty-free Pexels photos under the [Pexels License](https://www.pexels.com/license/) (free to use; attribution not required). Each photo was downloaded from Pexels' image CDN, visually verified for course relevance, then resized/compressed for local hosting. Pexels photo-page metadata returned Cloudflare `403` to the automation environment, so canonical page slugs/creator fields could not all be fetched; photo IDs, CDN source pattern and any creator credits embedded in the original files are recorded below.
+
+| Local file (under `lms-api/public/images/courses/`) | Demo course | Pexels source | Creator credit found in embedded metadata |
+| --- | --- | --- | --- |
+| `modern-web-development-foundations.jpg` | Modern Web Development Foundations (`DEMO-WEB-101`) | Photo ID `574071` — `https://www.pexels.com/photo/574071/` | Not embedded / not retrieved |
+| `react-api-integration.jpg` | React and API Integration (`DEMO-WEB-201`) | Photo ID `577585` — `https://www.pexels.com/photo/577585/` | Not embedded / not retrieved |
+| `mobile-app-development.jpg` | Mobile App Development with Flutter (`DEMO-APP-101`) | Photo ID `1092644` — `https://www.pexels.com/photo/1092644/` | Not embedded / not retrieved |
+| `visual-design-brand-identity.jpg` | Visual Design and Brand Identity (`DEMO-DES-101`) | Photo ID `326502` — `https://www.pexels.com/photo/326502/` | Not embedded / not retrieved |
+| `ux-ui-design-principles.jpg` | UX and UI Design Principles (`DEMO-DES-201`) | Photo ID `196644` — `https://www.pexels.com/photo/196644/` | Artist: ViktorHanacek.cz |
+| `relational-databases-sql.jpg` | Relational Databases and SQL (`DEMO-DB-101`) | Photo ID `1148820` — `https://www.pexels.com/photo/1148820/` | Artist: Panumas Nik; Copyright: PANUMAS NIKHOMKHAI |
+| `data-modeling-analytics.jpg` | Data Modeling and Analytics Dashboards (`DEMO-DB-201`) | Photo ID `590016` — `https://www.pexels.com/photo/590016/` | Not embedded / not retrieved |
+| `business-english-communication.jpg` | Business English Communication (`DEMO-LANG-101`) | Photo ID `1181605` — `https://www.pexels.com/photo/1181605/` | © Mike Ngo Photography |
+| `digital-marketing-strategy.jpg` | Digital Marketing Strategy (`DEMO-MKT-101`) | Photo ID `7688336` — `https://www.pexels.com/photo/7688336/` | Not embedded / not retrieved |
+
+Source image URL pattern used for download: `https://images.pexels.com/photos/<photo-id>/pexels-photo-<photo-id>.jpeg`.
+
+### Route-change scroll behaviour
+
+`ScrollToTop` is mounted once inside the app's `BrowserRouter` (in `src/App.jsx`), so it applies to every public, auth, student, instructor and admin route without per-page wiring:
+
+- New pathname navigations scroll to the top before paint using the existing React Router location (`useLocation`/`useNavigationType`).
+- Same-pathname updates (query-string filters, dashboard tabs, hash links) leave the current scroll position alone.
+- New navigations with a hash target scroll to that anchor when present; otherwise they fall back to the top.
+- Back/forward (`POP`) restores the saved scroll position for that history entry when recorded (manual `history.scrollRestoration`, per-history-key map) and falls back to the top when no saved position exists; same-page back/forward preserves in-page scrolling.
+- The pure planning logic lives in `src/utils/scroll.js` (`getRouteScrollPlan`) and is covered by `tests/scroll.test.js`.
+
+---
+
 ## Architecture
 
 - **React frontend (`src/`):** React 19 + React Router 7 + Vite single-page app. Shared context providers (`src/Context/`) manage authenticated session state, catalog data, notifications and role-aware views; feature components/pages call typed API helpers in `src/services/` through `src/services/apiClient.js`. The foundation API base URL comes from `src/config/env.js`.
 - **Laravel REST API (`lms-api/`):** Laravel 13 API with routes under `/api/v1` (`lms-api/routes/api.php`). Controllers coordinate Form Requests for validation, policies/Gates for role and ownership checks, domain services for transactional business rules, and API Resources for safe response shaping. Responses use the consistent `{ success, message, data }` envelope.
-- **Data and auth:** MySQL stores users, courses/modules/lessons, enrollments/completions, notes/discussions, coupons/orders/payments/payment events, reviews/questions/answers, certificates and notifications. Authentication uses Laravel Sanctum bearer tokens kept in browser `sessionStorage` (`lms.auth.token`); roles are `student`, `instructor` and `admin`. There are no seeded users, demo courses or default admin credentials.
+- **Data and auth:** MySQL stores users, courses/modules/lessons, enrollments/completions, notes/discussions, coupons/orders/payments/payment events, reviews/questions/answers, certificates and notifications. Authentication uses Laravel Sanctum bearer tokens kept in browser `sessionStorage` (`lms.auth.token`); roles are `student`, `instructor` and `admin`. Default seeders (`php artisan db:seed`) create only reference categories and academic structure; the public portfolio demo accounts, courses and sample activity are created only by the explicit opt-in `php artisan demo:seed` command described in [Public portfolio demo](#public-portfolio-demo). No admin credentials are created by default.
 - **Background work and documents:** queued notification emails use Laravel's queue; the scheduler prunes expired Sanctum tokens daily; certificate PDFs are rendered server-side with `barryvdh/laravel-dompdf`.
 - **Payments:** sandbox/test adapter only. Paid checkout creates a pending order/payment and grants enrollment only after a correctly signed server webhook; no live payment provider, card storage or real charges exist.
 
@@ -76,7 +153,7 @@ npm run dev
 
 Then open the address shown in the terminal (usually `http://localhost:5173`).
 
-Backend setup is in the [Backend API](#backend-api-phases-1-11) section below (copy `lms-api/.env.example` to `lms-api/.env`, install Composer dependencies, create the database, run migrations and seed reference categories only).
+Backend setup is in the [Backend API](#backend-api-phases-1-11) section below (copy `lms-api/.env.example` to `lms-api/.env`, install Composer dependencies, create the database, run migrations and seed reference data only; run `php artisan demo:seed` only if you explicitly want the public portfolio demo accounts and catalog).
 
 ### Other scripts
 
@@ -117,7 +194,9 @@ composer install
 cp .env.example .env
 php artisan key:generate
 php artisan migrate
-php artisan db:seed        # seeds reference categories only (no users/courses)
+php artisan db:seed        # seeds reference categories and academic structure only (no users/courses)
+# Optional: only if you explicitly want the public portfolio demo accounts/courses
+# php artisan demo:seed
 php artisan serve --host=127.0.0.1 --port=8000
 ```
 
@@ -137,15 +216,17 @@ php artisan serve --host=127.0.0.1 --port=8000
 
 ### Migrations, queue and scheduler
 
-- Schema changes use standard Laravel migrations in `lms-api/database/migrations/`; run `php artisan migrate` locally or `php artisan migrate --force` during a controlled deployment. Never reset, truncate or seed over existing production data. `php artisan db:seed` only seeds the six reference categories via `CategorySeeder` and creates no users, courses or demo data.
+- Schema changes use standard Laravel migrations in `lms-api/database/migrations/`; run `php artisan migrate` locally or `php artisan migrate --force` during a controlled deployment. Never reset, truncate or seed over existing production data. `php artisan db:seed` seeds only reference categories and academic structure and creates no users, courses or demo data.
+- The public portfolio demo data is managed only by the explicit, idempotent `php artisan demo:seed` command (preview with `php artisan demo:inspect` first). In the Wasmer deployment, the `lms-api/Anybuild` `after_deploy` post-deployment job runs the reviewed command and its output is available in the deployment logs; a second run creates zero new records. Demo seeding is additive only and supports existing production data. See [Public portfolio demo](#public-portfolio-demo) for exact counts and safety rules.
 - Run `php artisan queue:work` under a supervisor/process manager for queued email delivery and `php artisan schedule:run` every minute (cron) or `php artisan schedule:work`. The scheduled daily `sanctum:prune-expired --hours=24` removes expired bearer tokens.
-- Provision administrators only with `php artisan admin:create`; no administrator account or credentials are seeded.
+- Provision real administrators only with `php artisan admin:create`; the default seeders create no administrator account or credentials. The only seeded admin is the documented public, read-only portfolio demo admin created by `php artisan demo:seed`.
 - See [Phase 11](docs/phase-11-final-integration-release-validation.md) and [Phase 10](docs/phase-10-security-performance-production-readiness.md) for the production deployment checklist (HTTPS, `APP_ENV=production`, `APP_DEBUG=false`, restricted CORS, real SMTP, queue worker/scheduler).
 
 ### Testing and verification commands
 
 ```bash
 # Frontend (repository root)
+npm test
 npm run lint
 npm run build
 npm audit
@@ -167,13 +248,14 @@ php artisan route:list
 ## Accounts and admin provisioning
 
 - Students and instructors create their own accounts on the **Sign up** page; public registration can never create an admin.
-- No default/demo admin account is seeded. Create an administrator securely from `lms-api/`:
+- The default seeders create no admin account and no default credentials. Create a real administrator securely from `lms-api/`:
 
 ```bash
 php artisan admin:create
 ```
 
-The command asks for the admin details and a hidden password/confirmation. No credentials are hardcoded in the backend.
+The command asks for the admin details and a hidden password/confirmation. Real administrator credentials are never hardcoded.
+- The only seeded accounts are the three documented, intentionally public shared portfolio accounts in [Public portfolio demo](#public-portfolio-demo), created only by the explicit `php artisan demo:seed` command. The demo admin is read-only and scoped to demo records.
 
 ---
 
@@ -267,6 +349,7 @@ src/
 │   ├── image.js             Thumbnail compression helper
 │   ├── money.js             Currency (integer cents) and date formatting
 │   ├── status.js            Status label formatting
+│   ├── scroll.js            Route-change scroll planning helper
 │   └── courseHelpers.js     Shared course helper functions
 ├── Context/                 State management (React Context)
 │   ├── AuthProvider.jsx     API authentication and token session state
@@ -284,9 +367,10 @@ src/
     │   BlueBar, Footer
     ├── CourseSidebar, CoursesList, CourseDetail (API-backed with filters/suggestions, free enrollment, reviews, Q&A and related courses)
     ├── Login, Signup, RequireAuth
+    ├── ScrollToTop (route-change scroll restoration mounted in App.jsx)
     ├── Checkout (API-backed paid checkout with coupons/orders, legacy fallback), CoursePlayer (API-backed with ?course=, legacy fallback), LegacyCoursePlayer
     ├── Certificates (public certificate verification page)
-    └── StudentDashboard (API-backed enrollments, recommendations, certificates and orders), InstructorDashboard (API courses and Q&A), AdminDashboard (API-backed overview, users, courses, categories and read-only orders), NewCourse (API wizard)
+    └── StudentDashboard (API-backed enrollments, recommendations, certificates and orders), InstructorDashboard (API courses and Q&A), AdminDashboard (API-backed overview, users, courses, categories, read-only orders and demo-admin read-only mode), NewCourse (API wizard)
 ```
 
 Each component keeps its own `.jsx` and `.css` file side by side.
@@ -330,3 +414,4 @@ This project is a front-end demo, so keep these in mind:
 - **Payments are sandbox-only.** Paid API checkout uses a clearly separated sandbox/test payment adapter (`PAYMENT_PROVIDER=sandbox` + `PAYMENT_SANDBOX_WEBHOOK_SECRET`) that completes only after a correctly signed server webhook; no live provider, SDK, hosted checkout page, real charges or credentials are included. Without a configured provider, paid checkout returns `503` while free courses remain enrollable. Coupons have no admin UI/API and are provisioned in the database. Legacy paid browser-only courses cannot be purchased through secure checkout.
 - **Notifications are in-app by default; email is optional and unconfigured by default.** In-app notifications poll every 30 seconds plus refresh on local actions (no websocket/broadcast driver is added). Email is attempted only when explicitly enabled and a real mail transport exists; with the default `log` mailer or missing credentials nothing is delivered and nothing is reported as sent. No real SMTP delivery is verified in this repository.
 - **Legacy quizzes/assignments are not API-backed**; API courses support video, article and link lessons.
+- **The public portfolio demo accounts are shared and intentionally public.** They demonstrate the three roles with seeded demo content only; the demo admin is read-only and scoped to demo records. Demo student/instructor accounts can be modified by any visitor using the public credentials, and demo data may be changed during a public session. The idempotent seeder only creates missing demo records and never touches real accounts, courses, orders, payments or certificates. Local course photography is sourced from Pexels under the Pexels License; see [Course photography and attribution](#course-photography-and-attribution).

@@ -19,16 +19,16 @@ class CategoryPolicy
 
     public function create(User $user): bool
     {
-        return $user->isAdmin();
+        return $user->isAdmin() && ! $user->isDemoAdmin();
     }
 
     public function update(User $user, Category $category): bool
     {
-        return $user->isAdmin();
+        return $user->isAdmin() && ! $user->isDemoAdmin();
     }
 
     public function delete(User $user, Category $category): bool
     {
-        return $user->isAdmin();
+        return $user->isAdmin() && ! $user->isDemoAdmin();
     }
 }

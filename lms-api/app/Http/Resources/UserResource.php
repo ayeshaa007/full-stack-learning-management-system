@@ -23,6 +23,7 @@ class UserResource extends JsonResource
             'name' => $this->name,
             'email' => $this->email,
             'role' => $this->role instanceof UserRole ? $this->role->value : (string) $this->role,
+            'isDemo' => $this->isDemoAccount(),
             'createdAt' => $this->created_at?->toISOString(),
         ];
     }

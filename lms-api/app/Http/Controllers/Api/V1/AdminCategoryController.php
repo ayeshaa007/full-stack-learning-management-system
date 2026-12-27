@@ -8,6 +8,7 @@ use App\Http\Requests\Admin\StoreCategoryRequest;
 use App\Http\Requests\Admin\UpdateCategoryRequest;
 use App\Http\Resources\AdminCategoryResource;
 use App\Models\Category;
+use App\Models\User;
 use App\Services\CategoryService;
 use App\Support\ApiResponse;
 use App\Support\Pagination;
@@ -23,7 +24,7 @@ class AdminCategoryController extends Controller
 
         $filters = $request->validated();
         $query = Category::query()
-            ->withCount(['courses', 'publishedCourses as published_courses_count']);
+            ->withCount($this->scopedCountDefinitions($request->user()));
 
         if (isset($filters['search']) && is_string($filters['search']) && $filters['search'] !== '') {
             $search = '%'.$filters['search'].'%';
@@ -59,16 +60,35 @@ class AdminCategoryController extends Controller
         );
     }
 
-    public function show(Category $category): JsonResponse
+    public function show(Request $request, Category $category): JsonResponse
     {
         Gate::authorize('view', $category);
 
-        $category->loadCount(['courses', 'publishedCourses as published_courses_count']);
+        $category->loadCount($this->scopedCountDefinitions($request->user()));
 
         return ApiResponse::success(
             new AdminCategoryResource($category),
             'Category retrieved successfully.'
         );
+    }
+
+    /**
+     * Demo administrators only see counts for shared demonstration courses.
+     *
+     * @return array<string, \Closure>
+     */
+    private function scopedCountDefinitions(User $actor): array
+    {
+        $scope = function ($builder) use ($actor): void {
+            if ($actor->isDemoAdmin()) {
+                $builder->whereIn('instructor_id', User::demoAccountIds());
+            }
+        };
+
+        return [
+            'courses' => $scope,
+            'publishedCourses as published_courses_count' => $scope,
+        ];
     }
 
     public function update(

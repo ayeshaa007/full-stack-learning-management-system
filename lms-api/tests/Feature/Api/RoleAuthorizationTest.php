@@ -73,6 +73,7 @@ class RoleAuthorizationTest extends TestCase
                 'name',
                 'email',
                 'role',
+                'isDemo',
                 'status',
                 'isActive',
                 'deactivatedAt',
@@ -97,8 +98,10 @@ class RoleAuthorizationTest extends TestCase
         $this->assertArrayNotHasKey('email_verified_at', $adminItem);
 
         $this->assertSame('admin', $adminItem['role']);
+        $this->assertFalse($adminItem['isDemo']);
         $this->assertSame('active', $adminItem['status']);
         $this->assertSame('student', $studentItem['role']);
+        $this->assertFalse($studentItem['isDemo']);
     }
 
     public function test_user_policy_grants_listing_only_to_admins(): void

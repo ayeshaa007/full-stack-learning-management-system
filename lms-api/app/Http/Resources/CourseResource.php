@@ -25,7 +25,7 @@ class CourseResource extends JsonResource
             'id' => $this->public_id,
             'title' => $this->title,
             'description' => $this->description,
-            'thumbnail' => $this->thumbnail,
+            'thumbnail' => $this->resolvedThumbnail(),
             'level' => $this->level,
             'startDate' => $this->start_date?->format('Y-m-d'),
             'priceCents' => (int) $this->price_cents,
@@ -119,5 +119,20 @@ class CourseResource extends JsonResource
         }
 
         return $data;
+    }
+
+    /**
+     * Locally stored course photography uses a root-relative public path so it
+     * resolves against the API host regardless of where the frontend is served.
+     */
+    private function resolvedThumbnail(): ?string
+    {
+        $thumbnail = $this->thumbnail;
+
+        if (is_string($thumbnail) && str_starts_with($thumbnail, '/images/')) {
+            return url($thumbnail);
+        }
+
+        return $thumbnail;
     }
 }

@@ -19,7 +19,7 @@ const EMPTY_FILTERS = {
   perPage: '15',
 };
 
-const AdminUsers = ({ token }) => {
+const AdminUsers = ({ token, readOnly = false }) => {
   const { user: currentUser } = useContext(AuthContext);
   const [form, setForm] = useState(EMPTY_FILTERS);
   const [filters, setFilters] = useState(EMPTY_FILTERS);
@@ -114,7 +114,7 @@ const AdminUsers = ({ token }) => {
   };
 
   const changeStatus = async (user, nextStatus) => {
-    if (!token || busyId) return;
+    if (!token || busyId || readOnly) return;
 
     const isDeactivating = nextStatus === 'inactive';
     const confirmed = window.confirm(
@@ -149,7 +149,9 @@ const AdminUsers = ({ token }) => {
         <div>
           <h3>Users</h3>
           <p className="sectionHint">
-            Search, filter, inspect, and safely activate or deactivate accounts.
+            {readOnly
+              ? 'Inspect the shared demonstration accounts. Status changes are disabled for the public demo admin.'
+              : 'Search, filter, inspect, and safely activate or deactivate accounts.'}
           </p>
         </div>
       </div>
@@ -334,19 +336,21 @@ const AdminUsers = ({ token }) => {
                         >
                           {detailLoadingId === user.id ? 'Loading...' : 'View'}
                         </button>
-                        <button
-                          type="button"
-                          className={user.isActive ? 'tableBtn dangerBtn' : 'tableBtn successBtn'}
-                          onClick={() => changeStatus(user, user.isActive ? 'inactive' : 'active')}
-                          disabled={busyId === user.id || self}
-                          title={self ? 'You cannot deactivate your own account.' : undefined}
-                        >
-                          {busyId === user.id
-                            ? 'Saving...'
-                            : user.isActive
-                              ? 'Deactivate'
-                              : 'Activate'}
-                        </button>
+                        {!readOnly ? (
+                          <button
+                            type="button"
+                            className={user.isActive ? 'tableBtn dangerBtn' : 'tableBtn successBtn'}
+                            onClick={() => changeStatus(user, user.isActive ? 'inactive' : 'active')}
+                            disabled={busyId === user.id || self}
+                            title={self ? 'You cannot deactivate your own account.' : undefined}
+                          >
+                            {busyId === user.id
+                              ? 'Saving...'
+                              : user.isActive
+                                ? 'Deactivate'
+                                : 'Activate'}
+                          </button>
+                        ) : null}
                       </div>
                     </td>
                   </tr>

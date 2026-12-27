@@ -36,7 +36,7 @@ const activityIcon = (type) => {
   return <IconCalendar />;
 };
 
-const AdminOverview = ({ token, onOpenTab }) => {
+const AdminOverview = ({ token, onOpenTab, readOnly = false }) => {
   const [dashboard, setDashboard] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -107,7 +107,9 @@ const AdminOverview = ({ token, onOpenTab }) => {
           <span className="ui-eyebrow">Platform overview</span>
           <h3>Institution at a glance</h3>
           <p className="sectionHint">
-            Live statistics from persisted records — users, catalog, learning activity and verified payments.
+            {readOnly
+              ? 'Live statistics for shared demonstration records. Real accounts and commerce data are hidden.'
+              : 'Live statistics from persisted records — users, catalog, learning activity and verified payments.'}
           </p>
         </div>
         <button
@@ -149,12 +151,14 @@ const AdminOverview = ({ token, onOpenTab }) => {
               icon={<IconAward />}
               tone="gold"
             />
-            <StatCard
-              label="Verified revenue"
-              value={formatMoney(revenue.verifiedCents ?? 0, revenue.currency || 'USD')}
-              hint={`${Number(revenue.verifiedPaymentsCount) || 0} succeeded payment${Number(revenue.verifiedPaymentsCount) === 1 ? '' : 's'} in ${revenue.currency || 'USD'}`}
-              icon={<IconCard />}
-            />
+            {!readOnly ? (
+              <StatCard
+                label="Verified revenue"
+                value={formatMoney(revenue.verifiedCents ?? 0, revenue.currency || 'USD')}
+                hint={`${Number(revenue.verifiedPaymentsCount) || 0} succeeded payment${Number(revenue.verifiedPaymentsCount) === 1 ? '' : 's'} in ${revenue.currency || 'USD'}`}
+                icon={<IconCard />}
+              />
+            ) : null}
           </div>
 
           <div className="overviewGrid adminOverview__charts">
@@ -182,6 +186,7 @@ const AdminOverview = ({ token, onOpenTab }) => {
             </SectionCard>
           </div>
 
+          {!readOnly ? (
           <div className="overviewGrid adminOverview__charts">
             <SectionCard
               title="Verified revenue"
@@ -262,10 +267,13 @@ const AdminOverview = ({ token, onOpenTab }) => {
               </div>
             </SectionCard>
           </div>
+          ) : null}
 
           <SectionCard
             title="Recent platform activity"
-            subtitle="Latest accounts, courses, enrollments and commerce events."
+            subtitle={readOnly
+              ? 'Latest changes among shared demonstration records.'
+              : 'Latest accounts, courses, enrollments and commerce events.'}
             action={(
               <StatusPill status="neutral">{activities.length} recent events</StatusPill>
             )}

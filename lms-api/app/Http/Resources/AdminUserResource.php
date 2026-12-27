@@ -25,6 +25,7 @@ class AdminUserResource extends JsonResource
             'name' => $this->name,
             'email' => $this->email,
             'role' => $this->role instanceof UserRole ? $this->role->value : (string) $this->role,
+            'isDemo' => $this->isDemoAccount(),
             'status' => $isActive ? 'active' : 'inactive',
             'isActive' => $isActive,
             'deactivatedAt' => $this->deactivated_at?->toISOString(),

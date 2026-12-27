@@ -139,16 +139,21 @@ Route::middleware(['auth:sanctum', 'account.active', 'throttle:authenticated'])-
 
         // Academic administration: structure, allocations, approvals,
         // calendar, role permissions, analytics reports and activity logs.
-        Route::middleware('permission:manage_academics')->group(function () {
+        // Read academic structure for administrative dashboards without
+        // granting mutation, allocation, calendar or governance access.
+        Route::middleware('permission:view_academics')->group(function () {
             Route::get('/academic/{resource}', [AdminAcademicController::class, 'index'])
                 ->where('resource', 'faculties|departments|programs|sessions|semesters')
                 ->name('academic.index');
-            Route::post('/academic/{resource}', [AdminAcademicController::class, 'store'])
-                ->where('resource', 'faculties|departments|programs|sessions|semesters')
-                ->name('academic.store');
             Route::get('/academic/{resource}/{unit}', [AdminAcademicController::class, 'show'])
                 ->where('resource', 'faculties|departments|programs|sessions|semesters')
                 ->name('academic.show');
+        });
+
+        Route::middleware('permission:manage_academics')->group(function () {
+            Route::post('/academic/{resource}', [AdminAcademicController::class, 'store'])
+                ->where('resource', 'faculties|departments|programs|sessions|semesters')
+                ->name('academic.store');
             Route::match(['put', 'patch'], '/academic/{resource}/{unit}', [AdminAcademicController::class, 'update'])
                 ->where('resource', 'faculties|departments|programs|sessions|semesters')
                 ->name('academic.update');

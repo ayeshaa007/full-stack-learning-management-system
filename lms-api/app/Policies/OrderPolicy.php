@@ -29,12 +29,12 @@ class OrderPolicy
 
     public function adminViewAny(User $user): bool
     {
-        return $user->isAdmin();
+        return $user->isAdmin() && ! $user->isDemoAdmin();
     }
 
     public function adminView(User $user, Order $order): bool
     {
-        return $user->isAdmin();
+        return $user->isAdmin() && ! $user->isDemoAdmin();
     }
 
     /**

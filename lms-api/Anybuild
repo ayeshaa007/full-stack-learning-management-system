@@ -31,8 +31,10 @@ build = php_build(
 )
 
 # Serve Laravel's public directory on the port Anybuild provides ($PORT).
-# after_deploy is intentionally omitted: no migration runs until a production
-# database is configured.
+# The post-deployment job only runs the read-only demo:inspect snapshot here;
+# reviewed seeding happens via an explicit follow-up deployment of the
+# idempotent `php artisan demo:seed` command. Never run migrate:fresh or
+# destructive seeders against production.
 php_serve(
     config,
     build,
@@ -40,6 +42,7 @@ php_serve(
     provider = "laravel",
     commands = {
         "start": "php -S 0.0.0.0:$PORT -t public",
+        "after_deploy": "php artisan demo:inspect",
     },
     prepare = laravel_prepare(config, build.app),
 )

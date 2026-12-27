@@ -15,7 +15,7 @@ const EMPTY_FORM = {
   icon: '',
 };
 
-const AdminCategories = ({ token }) => {
+const AdminCategories = ({ token, readOnly = false }) => {
   const [searchForm, setSearchForm] = useState('');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
@@ -104,7 +104,7 @@ const AdminCategories = ({ token }) => {
 
   const submitCategory = async (event) => {
     event.preventDefault();
-    if (!token || saving) return;
+    if (!token || saving || readOnly) return;
 
     setError('');
     setSuccess('');
@@ -161,6 +161,7 @@ const AdminCategories = ({ token }) => {
   };
 
   const startEdit = (category) => {
+    if (readOnly) return;
     setError('');
     setSuccess('');
     setEditingId(category.id);
@@ -172,7 +173,7 @@ const AdminCategories = ({ token }) => {
   };
 
   const deleteCategory = async (category) => {
-    if (!token || busyId) return;
+    if (!token || busyId || readOnly) return;
 
     const confirmed = window.confirm(
       `Delete category "${category.name}"? This is only possible when no courses use it.`,
@@ -204,11 +205,14 @@ const AdminCategories = ({ token }) => {
         <div>
           <h3>Categories</h3>
           <p className="sectionHint">
-            Create, view, update, and safely delete course categories.
+            {readOnly
+              ? 'Inspect course categories and demonstration catalog counts. Category edits are disabled for the public demo admin.'
+              : 'Create, view, update, and safely delete course categories.'}
           </p>
         </div>
       </div>
 
+      {!readOnly ? (
       <form className="formPanel" onSubmit={submitCategory}>
         <div className="panelHeader">
           <div>
@@ -271,6 +275,7 @@ const AdminCategories = ({ token }) => {
           </button>
         </div>
       </form>
+      ) : null}
 
       <form className="filterBar" onSubmit={applySearch}>
         <label className="filterField">
@@ -377,26 +382,30 @@ const AdminCategories = ({ token }) => {
                         >
                           {detailLoadingId === category.id ? 'Loading...' : 'View'}
                         </button>
-                        <button
-                          type="button"
-                          className="tableBtn"
-                          onClick={() => startEdit(category)}
-                        >
-                          Edit
-                        </button>
-                        <button
-                          type="button"
-                          className="tableBtn dangerBtn"
-                          onClick={() => deleteCategory(category)}
-                          disabled={busyId === category.id || inUse}
-                          title={
-                            inUse
-                              ? 'This category cannot be deleted while courses are assigned to it.'
-                              : undefined
-                          }
-                        >
-                          {busyId === category.id ? 'Deleting...' : 'Delete'}
-                        </button>
+                        {!readOnly ? (
+                          <>
+                            <button
+                              type="button"
+                              className="tableBtn"
+                              onClick={() => startEdit(category)}
+                            >
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              className="tableBtn dangerBtn"
+                              onClick={() => deleteCategory(category)}
+                              disabled={busyId === category.id || inUse}
+                              title={
+                                inUse
+                                  ? 'This category cannot be deleted while courses are assigned to it.'
+                                  : undefined
+                              }
+                            >
+                              {busyId === category.id ? 'Deleting...' : 'Delete'}
+                            </button>
+                          </>
+                        ) : null}
                       </div>
                     </td>
                   </tr>

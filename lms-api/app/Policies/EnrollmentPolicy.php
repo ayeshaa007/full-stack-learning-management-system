@@ -19,16 +19,16 @@ class EnrollmentPolicy
 
     public function approve(User $user, Enrollment $enrollment): bool
     {
-        return $user->isAdmin();
+        return $user->isAdmin() && ! $user->isDemoAdmin();
     }
 
     public function adminViewAny(User $user): bool
     {
-        return $user->isAdmin();
+        return $user->isAdmin() && ! $user->isDemoAdmin();
     }
 
     public function adminView(User $user, Enrollment $enrollment): bool
     {
-        return $user->isAdmin();
+        return $user->isAdmin() && ! $user->isDemoAdmin();
     }
 }

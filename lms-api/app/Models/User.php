@@ -25,6 +25,12 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasApiTokens, HasFactory, Notifiable;
 
+    public const DEMO_STUDENT_EMAIL = 'student.demo@example.com';
+
+    public const DEMO_TEACHER_EMAIL = 'teacher.demo@example.com';
+
+    public const DEMO_ADMIN_EMAIL = 'admin.demo@example.com';
+
     /**
      * Get the attributes that should be cast.
      *
@@ -78,6 +84,43 @@ class User extends Authenticatable
     public function isStudent(): bool
     {
         return $this->hasRole(UserRole::Student);
+    }
+
+    /**
+     * Shared portfolio demonstration addresses. These are intentionally not
+     * secrets; the public showcase accounts are restricted by role policies.
+     *
+     * @return list<string>
+     */
+    public static function demoEmails(): array
+    {
+        return [
+            self::DEMO_STUDENT_EMAIL,
+            self::DEMO_TEACHER_EMAIL,
+            self::DEMO_ADMIN_EMAIL,
+        ];
+    }
+
+    public function isDemoAccount(): bool
+    {
+        return in_array(strtolower((string) $this->email), self::demoEmails(), true);
+    }
+
+    public function isDemoAdmin(): bool
+    {
+        return strtolower((string) $this->email) === self::DEMO_ADMIN_EMAIL && $this->isAdmin();
+    }
+
+    /**
+     * @return list<int>
+     */
+    public static function demoAccountIds(): array
+    {
+        return self::query()
+            ->whereIn('email', self::demoEmails())
+            ->pluck('id')
+            ->map(fn ($id): int => (int) $id)
+            ->all();
     }
 
     /**

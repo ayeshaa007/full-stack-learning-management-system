@@ -28,7 +28,7 @@ const EMPTY_MODERATION_FORM = {
   thumbnail: '',
 };
 
-const AdminCourses = ({ token }) => {
+const AdminCourses = ({ token, readOnly = false }) => {
   const [form, setForm] = useState(EMPTY_FILTERS);
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [page, setPage] = useState(1);
@@ -146,6 +146,7 @@ const AdminCourses = ({ token }) => {
   };
 
   const openModeration = (course) => {
+    if (readOnly) return;
     setError('');
     setSuccess('');
     setEditingCourse(course);
@@ -163,7 +164,7 @@ const AdminCourses = ({ token }) => {
 
   const submitModeration = async (event) => {
     event.preventDefault();
-    if (!token || !editingCourse || moderationBusy) return;
+    if (!token || !editingCourse || moderationBusy || readOnly) return;
 
     setError('');
     setSuccess('');
@@ -214,7 +215,7 @@ const AdminCourses = ({ token }) => {
   };
 
   const changeStatus = async (course) => {
-    if (!token || busyId) return;
+    if (!token || busyId || readOnly) return;
 
     const nextStatus = course.status === 'published' ? 'draft' : 'published';
     const confirmed = window.confirm(
@@ -247,7 +248,9 @@ const AdminCourses = ({ token }) => {
         <div>
           <h3>Courses</h3>
           <p className="sectionHint">
-            Inspect all courses, moderate content, and publish or unpublish courses.
+            {readOnly
+              ? 'Inspect demonstration courses, curriculum and engagement. Moderation controls are disabled for the public demo admin.'
+              : 'Inspect all courses, moderate content, and publish or unpublish courses.'}
           </p>
         </div>
       </div>
@@ -411,7 +414,7 @@ const AdminCourses = ({ token }) => {
         </div>
       ) : null}
 
-      {editingCourse ? (
+      {editingCourse && !readOnly ? (
         <form className="formPanel" onSubmit={submitModeration}>
           <div className="panelHeader">
             <div>
@@ -579,29 +582,33 @@ const AdminCourses = ({ token }) => {
                       >
                         {detailLoadingId === course.id ? 'Loading...' : 'View'}
                       </button>
-                      <button
-                        type="button"
-                        className="tableBtn"
-                        onClick={() => openModeration(course)}
-                      >
-                        Moderate
-                      </button>
-                      <button
-                        type="button"
-                        className={
-                          course.status === 'published'
-                            ? 'tableBtn dangerBtn'
-                            : 'tableBtn successBtn'
-                        }
-                        onClick={() => changeStatus(course)}
-                        disabled={busyId === course.id}
-                      >
-                        {busyId === course.id
-                          ? 'Saving...'
-                          : course.status === 'published'
-                            ? 'Unpublish'
-                            : 'Publish'}
-                      </button>
+                      {!readOnly ? (
+                        <>
+                          <button
+                            type="button"
+                            className="tableBtn"
+                            onClick={() => openModeration(course)}
+                          >
+                            Moderate
+                          </button>
+                          <button
+                            type="button"
+                            className={
+                              course.status === 'published'
+                                ? 'tableBtn dangerBtn'
+                                : 'tableBtn successBtn'
+                            }
+                            onClick={() => changeStatus(course)}
+                            disabled={busyId === course.id}
+                          >
+                            {busyId === course.id
+                              ? 'Saving...'
+                              : course.status === 'published'
+                                ? 'Unpublish'
+                                : 'Publish'}
+                          </button>
+                        </>
+                      ) : null}
                     </div>
                   </td>
                 </tr>
