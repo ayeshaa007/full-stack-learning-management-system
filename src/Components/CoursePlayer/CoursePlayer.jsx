@@ -11,12 +11,62 @@ import {
   getYouTubeWatchUrl,
   isHttpUrl,
 } from '../../utils/youtube'
+import {
+  IconArrowRight,
+  IconAward,
+  IconBook,
+  IconCheck,
+  IconChevronDown,
+  IconClock,
+  IconFileText,
+  IconFolderTree,
+  IconLayers,
+  IconLink,
+  IconLock,
+  IconMessage,
+  IconPlay,
+  IconVideo,
+} from '../ui/Icons'
 
 const TABS = [
   { id: "notes", label: "Notes" },
   { id: "resources", label: "Resources" },
   { id: "discussion", label: "Discussion" },
 ];
+
+const TAB_ICONS = {
+  notes: IconFileText,
+  resources: IconFolderTree,
+  discussion: IconMessage,
+};
+
+const moduleKeyFor = (module, index) => String(module && module.id != null ? module.id : index);
+
+const lessonIconFor = (contentType) => {
+  if (contentType === 'video') return IconVideo;
+  if (contentType === 'article') return IconFileText;
+  if (contentType === 'link') return IconLink;
+  return IconBook;
+};
+
+const isLessonLocked = (lesson) => Boolean(
+  lesson && (
+    lesson.isLocked === true
+    || lesson.locked === true
+    || lesson.is_locked === true
+    || lesson.available === false
+  )
+);
+
+const lockReasonFor = (lesson) => {
+  if (!lesson) return '';
+  return lesson.lockedReason
+    || lesson.lockReason
+    || lesson.lockMessage
+    || 'Complete the prerequisite lessons to unlock this lesson.';
+};
+
+const padNumber = (value) => String(value).padStart(2, '0');
 
 const formatDate = (value) => {
   if (!value) return '';
@@ -27,7 +77,7 @@ const formatDate = (value) => {
 const PlayerShell = ({ children }) => (
   <>
     <Navbar />
-    <div className='coursePlayer'>
+    <div className='coursePlayer coursePlayer--studio coursePlayer--message'>
       {children}
     </div>
   </>
@@ -44,6 +94,7 @@ const ApiCoursePlayer = ({ courseId }) => {
 
   const [activeIndex, setActiveIndex] = useState(0);
   const [activeTab, setActiveTab] = useState("notes");
+  const [collapsedModules, setCollapsedModules] = useState(() => new Set());
   const [completionBusy, setCompletionBusy] = useState(false);
   const [actionError, setActionError] = useState('');
 
@@ -91,6 +142,7 @@ const ApiCoursePlayer = ({ courseId }) => {
     setError('');
     setErrorStatus(0);
     setActionError('');
+    setCollapsedModules(new Set());
     setDiscussions([]);
     setDiscussionsError('');
 
@@ -104,8 +156,13 @@ const ApiCoursePlayer = ({ courseId }) => {
         : [];
       const lessons = ((data.course && data.course.modules) || [])
         .flatMap((module) => module.lessons || []);
-      const firstIncomplete = lessons.findIndex((lesson) => !completedIds.includes(lesson.id));
-      setActiveIndex(firstIncomplete === -1 ? 0 : firstIncomplete);
+      const firstIncomplete = lessons.findIndex(
+        (item) => !completedIds.includes(item.id) && !isLessonLocked(item),
+      );
+      const firstAvailable = lessons.findIndex((item) => !isLessonLocked(item));
+      setActiveIndex(
+        firstIncomplete !== -1 ? firstIncomplete : (firstAvailable !== -1 ? firstAvailable : 0),
+      );
       setActiveTab("notes");
       setNoteDraft('');
       setEditingNoteId(null);
@@ -136,6 +193,7 @@ const ApiCoursePlayer = ({ courseId }) => {
       ...lesson,
       key: lesson.id,
       moduleId: module.id,
+      moduleKey: moduleKeyFor(module, moduleIndex),
       moduleIndex,
       moduleTitle: module.title,
     }))),
@@ -193,14 +251,17 @@ const ApiCoursePlayer = ({ courseId }) => {
   const completedCount = progress ? Number(progress.completedLessons) || 0 : 0;
   const totalLessons = progress ? Number(progress.totalLessons) || 0 : allLessons.length;
   const progressPercent = progress ? Number(progress.progressPercent) || 0 : 0;
+  const progressWidth = Math.max(0, Math.min(100, progressPercent));
   const courseCompleted = progress ? progress.status === 'completed' : false;
 
   const isLessonComplete = lesson ? completedLessonIds.includes(lesson.id) : false;
+  const currentLessonLocked = isLessonLocked(lesson);
 
   if (loading) {
     return (
       <PlayerShell>
-        <div className="playerMessage">
+        <div className="playerMessage" role="status">
+          <span className="playerMessage__icon" aria-hidden="true"><IconBook width={24} height={24} /></span>
           <p>Loading course content...</p>
         </div>
       </PlayerShell>
@@ -215,23 +276,28 @@ const ApiCoursePlayer = ({ courseId }) => {
     return (
       <PlayerShell>
         <div className="playerMessage">
-          <p>{error}</p>
+          <span className="playerMessage__icon" aria-hidden="true"><IconLock width={24} height={24} /></span>
+          <p className="playerMessage__title">{error}</p>
           {isNotEnrolled ? (
             <>
               <p>You need to enroll in this course before you can start learning.</p>
-              <Link to={`/courses/${encodeURIComponent(courseId)}`}>
-                <button type="button">View course</button>
+              <Link to={`/courses/${encodeURIComponent(courseId)}`} className="cdBtn cdBtn--primary">
+                View course <IconArrowRight width={17} height={17} />
               </Link>
             </>
           ) : null}
           {isNotFound ? (
-            <Link to="/courses"><button type="button">Browse courses</button></Link>
+            <Link to="/courses" className="cdBtn cdBtn--primary">
+              Browse courses <IconArrowRight width={17} height={17} />
+            </Link>
           ) : null}
           {needsSignIn ? (
-            <Link to="/login" state={{ role: 'stud' }}><button type="button">Sign in</button></Link>
+            <Link to="/login" state={{ role: 'stud' }} className="cdBtn cdBtn--primary">
+              Sign in <IconArrowRight width={17} height={17} />
+            </Link>
           ) : null}
           {!isNotEnrolled && !isNotFound && !needsSignIn ? (
-            <button type="button" onClick={loadCourse}>Try again</button>
+            <button type="button" className="cdBtn cdBtn--primary" onClick={loadCourse}>Try again</button>
           ) : null}
         </div>
       </PlayerShell>
@@ -242,8 +308,11 @@ const ApiCoursePlayer = ({ courseId }) => {
     return (
       <PlayerShell>
         <div className="playerMessage">
+          <span className="playerMessage__icon" aria-hidden="true"><IconBook width={24} height={24} /></span>
           <p>No course selected. Please go back to the course catalog and pick a course.</p>
-          <Link to="/courses"><button type="button">Browse courses</button></Link>
+          <Link to="/courses" className="cdBtn cdBtn--primary">
+            Browse courses <IconArrowRight width={17} height={17} />
+          </Link>
         </div>
       </PlayerShell>
     );
@@ -253,14 +322,19 @@ const ApiCoursePlayer = ({ courseId }) => {
     return (
       <PlayerShell>
         <div className="playerMessage">
-          <p>This course doesn't have any content yet.</p>
-          <Link to="/student"><button type="button">Back to my courses</button></Link>
+          <span className="playerMessage__icon" aria-hidden="true"><IconBook width={24} height={24} /></span>
+          <p>This course doesn&apos;t have any content yet.</p>
+          <Link to="/student" className="cdBtn cdBtn--primary">
+            Back to my courses <IconArrowRight width={17} height={17} />
+          </Link>
         </div>
       </PlayerShell>
     );
   }
 
   const selectLesson = (index) => {
+    const target = allLessons[index];
+    if (!target || isLessonLocked(target)) return;
     setActiveIndex(index);
     setActiveTab("notes");
     setActionError('');
@@ -268,11 +342,42 @@ const ApiCoursePlayer = ({ courseId }) => {
     setCommentText('');
     setEditingCommentId(null);
     setEditCommentDraft('');
+    setCollapsedModules((previous) => {
+      if (!previous.has(target.moduleKey)) return previous;
+      const next = new Set(previous);
+      next.delete(target.moduleKey);
+      return next;
+    });
     if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
+  const toggleModule = (key) => {
+    setCollapsedModules((previous) => {
+      const next = new Set(previous);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  };
+
+  const handleTabKeyDown = (event, index) => {
+    let nextIndex = null;
+    if (event.key === 'ArrowRight') nextIndex = (index + 1) % TABS.length;
+    else if (event.key === 'ArrowLeft') nextIndex = (index - 1 + TABS.length) % TABS.length;
+    else if (event.key === 'Home') nextIndex = 0;
+    else if (event.key === 'End') nextIndex = TABS.length - 1;
+    if (nextIndex === null) return;
+    event.preventDefault();
+    const nextTab = TABS[nextIndex];
+    setActiveTab(nextTab.id);
+    if (typeof document !== 'undefined') {
+      const nextButton = document.getElementById(`player-tab-${nextTab.id}`);
+      if (nextButton) nextButton.focus();
+    }
+  };
+
   const toggleComplete = async (nextCompleted) => {
-    if (!token || !lesson || completionBusy) return;
+    if (!token || !lesson || completionBusy || currentLessonLocked) return;
     setCompletionBusy(true);
     setActionError('');
     try {
@@ -442,144 +547,228 @@ const ApiCoursePlayer = ({ courseId }) => {
 
   const videoId = lesson.contentType === 'video' ? getYouTubeId(lesson.contentUrl) : null;
   const totalItems = allLessons.length;
+  const hasLessonLink = lesson.contentType === 'link' && isHttpUrl(lesson.contentUrl);
+  const hasResourceUrl = isHttpUrl(lesson.resourceUrl);
+  const resourceCount = (videoId ? 1 : 0) + (hasLessonLink ? 1 : 0) + (hasResourceUrl ? 1 : 0);
+
+  const tabCounts = {
+    notes: notesLoading ? 0 : notes.length,
+    resources: resourceCount,
+    discussion: lessonComments.length,
+  };
+
+  const prevLocked = safeIndex > 0 && isLessonLocked(allLessons[safeIndex - 1]);
+  const nextLocked = safeIndex < totalItems - 1 && isLessonLocked(allLessons[safeIndex + 1]);
 
   const navButtons = (
     <div className="navBtns">
       <button
         type="button"
-        className="secondaryBtn"
-        disabled={safeIndex === 0}
+        className="secondaryBtn navBtn"
+        disabled={safeIndex === 0 || prevLocked}
         onClick={() => selectLesson(safeIndex - 1)}
       >
-        &larr; Previous
+        <span aria-hidden="true">&larr;</span> Previous
       </button>
       <button
         type="button"
-        disabled={safeIndex === totalItems - 1}
+        className="navBtn navBtn--next"
+        disabled={safeIndex === totalItems - 1 || nextLocked}
         onClick={() => selectLesson(safeIndex + 1)}
       >
-        Next &rarr;
+        Next <span aria-hidden="true">&rarr;</span>
       </button>
     </div>
   );
 
-  const metaParts = [lesson.moduleTitle];
-  if (lesson.duration) metaParts.push(lesson.duration);
-
   return (
     <>
     <Navbar />
-    <div className='coursePlayer'>
-      <div className="left">
-        <Link to="/student" className="backLink">&larr; Back to my courses</Link>
-        <p className="courseTitle">{course.title}</p>
+    <div className='coursePlayer coursePlayer--studio'>
+      <div className="playerMain">
+        <div className="playerTopbar">
+          <Link to="/student" className="backLink">
+            <span aria-hidden="true">&larr;</span> Back to my courses
+          </Link>
+          <p className="courseTitle">{course.title}</p>
+        </div>
 
         {courseCompleted ? (
-          <div className="courseComplete">
-            Great job! You've completed this course. You can find it under Certificates in your dashboard.
+          <div className="courseComplete" role="status">
+            <span className="courseComplete__icon" aria-hidden="true"><IconAward width={20} height={20} /></span>
+            <p>Great job! You&apos;ve completed this course. You can find it under Certificates in your dashboard.</p>
           </div>
         ) : null}
 
-        {lesson.contentType === 'video' ? (
+        {currentLessonLocked ? (
+          <div className="lessonLockedPanel" role="note">
+            <span className="lessonLockedPanel__icon" aria-hidden="true"><IconLock width={22} height={22} /></span>
+            <div>
+              <h2>This lesson is locked</h2>
+              <p>{lockReasonFor(lesson)}</p>
+            </div>
+          </div>
+        ) : (
           <>
-            {videoId ? (
+            {lesson.contentType === 'video' ? (
               <>
-                <div className="videoWrap">
-                  <iframe
-                    key={lesson.id}
-                    src={getYouTubeEmbedUrl(lesson.contentUrl)}
-                    title={`Lesson video: ${lesson.title}`}
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                    referrerPolicy="strict-origin-when-cross-origin"
-                    allowFullScreen
-                  />
-                </div>
-                <p className="videoFallback">
-                  Video not playing?{" "}
-                  <a href={getYouTubeWatchUrl(videoId)} target="_blank" rel="noopener noreferrer">Watch it on YouTube</a>
-                </p>
+                {videoId ? (
+                  <>
+                    <div className="videoWrap">
+                      <iframe
+                        key={lesson.id}
+                        src={getYouTubeEmbedUrl(lesson.contentUrl)}
+                        title={`Lesson video: ${lesson.title}`}
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                        referrerPolicy="strict-origin-when-cross-origin"
+                        allowFullScreen
+                      />
+                    </div>
+                    <p className="videoFallback">
+                      Video not playing?{" "}
+                      <a href={getYouTubeWatchUrl(videoId)} target="_blank" rel="noopener noreferrer">Watch it on YouTube</a>
+                    </p>
+                  </>
+                ) : (
+                  <div className="videoWrap noVideo">
+                    <span className="videoWrap__icon" aria-hidden="true"><IconVideo width={26} height={26} /></span>
+                    <p>No video has been added for this lesson yet.</p>
+                  </div>
+                )}
               </>
-            ) : (
-              <div className="videoWrap noVideo">
-                <p>No video has been added for this lesson yet.</p>
+            ) : null}
+
+            {lesson.contentType === 'article' ? (
+              <div className="lessonArticle">
+                <div className="lessonArticle__label">
+                  <span className="lessonArticle__icon" aria-hidden="true"><IconFileText width={16} height={16} /></span>
+                  Reading material
+                </div>
+                {lesson.contentBody ? (
+                  <p>{lesson.contentBody}</p>
+                ) : (
+                  <p>No article content has been added for this lesson yet.</p>
+                )}
               </div>
-            )}
+            ) : null}
+
+            {lesson.contentType === 'link' ? (
+              <div className="lessonLink">
+                <span className="lessonLink__icon" aria-hidden="true"><IconLink width={20} height={20} /></span>
+                <div className="lessonLink__body">
+                  <p>This lesson opens an external resource.</p>
+                  {hasLessonLink ? (
+                    <a href={lesson.contentUrl.trim()} target="_blank" rel="noopener noreferrer">
+                      Open lesson link <span aria-hidden="true">&rarr;</span>
+                      <span className="srOnly"> (opens in a new tab)</span>
+                    </a>
+                  ) : (
+                    <p>No link has been added for this lesson yet.</p>
+                  )}
+                </div>
+              </div>
+            ) : null}
           </>
-        ) : null}
+        )}
 
-        {lesson.contentType === 'article' ? (
-          <div className="lessonArticle">
-            {lesson.contentBody ? (
-              <p>{lesson.contentBody}</p>
-            ) : (
-              <p>No article content has been added for this lesson yet.</p>
-            )}
+        <section className="lessonHeading" aria-labelledby="player-lesson-title">
+          <div className="lessonHeading__meta">
+            <span className="lessonHeading__module">
+              <IconLayers width={14} height={14} aria-hidden="true" />
+              {lesson.moduleTitle}
+            </span>
+            {lesson.duration ? (
+              <span className="lessonHeading__item">
+                <IconClock width={14} height={14} aria-hidden="true" />
+                {lesson.duration}
+              </span>
+            ) : null}
+            <span className="lessonHeading__item">Lesson {safeIndex + 1} of {totalItems}</span>
+            {isLessonComplete ? (
+              <span className="lessonHeading__done">
+                <IconCheck width={14} height={14} aria-hidden="true" /> Completed
+              </span>
+            ) : null}
           </div>
-        ) : null}
+          <h1 id="player-lesson-title" className="lessonTitle">{lesson.title}</h1>
+          {lesson.description ? <p className="lessonDescription">{lesson.description}</p> : null}
+        </section>
 
-        {lesson.contentType === 'link' ? (
-          <div className="lessonLink">
-            <p>This lesson opens an external resource.</p>
-            {isHttpUrl(lesson.contentUrl) ? (
-              <a href={lesson.contentUrl.trim()} target="_blank" rel="noopener noreferrer">
-                &#128279; Open lesson link
-              </a>
-            ) : (
-              <p>No link has been added for this lesson yet.</p>
-            )}
-          </div>
-        ) : null}
+        <div className="playerTabs" role="tablist" aria-label="Lesson workspace">
+          {TABS.map((t, index) => {
+            const TabIcon = TAB_ICONS[t.id];
+            const isActive = activeTab === t.id;
+            const count = tabCounts[t.id];
+            return (
+              <button
+                key={t.id}
+                type="button"
+                role="tab"
+                id={`player-tab-${t.id}`}
+                aria-selected={isActive}
+                aria-controls="player-tabpanel"
+                tabIndex={isActive ? 0 : -1}
+                className={`playerTab ${isActive ? 'is-active' : ''}`}
+                onClick={() => setActiveTab(t.id)}
+                onKeyDown={(event) => handleTabKeyDown(event, index)}
+              >
+                <TabIcon width={16} height={16} aria-hidden="true" />
+                <span>{t.label}</span>
+                {count > 0 ? <span className="playerTab__count">{count}</span> : null}
+              </button>
+            );
+          })}
+        </div>
 
-        <h3>{lesson.title}</h3>
-        <p className="lessonMeta">{metaParts.join(' • ')}</p>
-        {lesson.description ? <p>{lesson.description}</p> : null}
-
-        <ul className="row tabs">
-          {TABS.map((t) => (
-            <li
-              key={t.id}
-              className={activeTab === t.id ? "active" : ""}
-              tabIndex={0}
-              onClick={() => setActiveTab(t.id)}
-              onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setActiveTab(t.id); } }}
-            >
-              {t.label}
-            </li>
-          ))}
-        </ul>
-
-        <div className="tabPanel">
+        <div
+          className="tabPanel playerTabPanel"
+          id="player-tabpanel"
+          role="tabpanel"
+          aria-labelledby={`player-tab-${activeTab}`}
+        >
           {activeTab === "notes" ? (
             <div className="notesPanel">
-              <textarea
-                className="notesBox"
-                placeholder="Write a note for this lesson..."
-                value={noteDraft}
-                onChange={(e) => setNoteDraft(e.target.value)}
-                disabled={noteBusy}
-              />
-              <div className="panelActions">
-                <button
-                  type="button"
-                  onClick={addNote}
-                  disabled={noteBusy || !noteDraft.trim()}
-                >
-                  {noteBusy ? 'Saving...' : 'Add note'}
-                </button>
+              <div className="notesComposer">
+                <label className="srOnly" htmlFor="lesson-note-draft">Write a note for this lesson</label>
+                <textarea
+                  id="lesson-note-draft"
+                  className="notesBox"
+                  placeholder="Write a note for this lesson..."
+                  value={noteDraft}
+                  onChange={(e) => setNoteDraft(e.target.value)}
+                  disabled={noteBusy}
+                />
+                <div className="panelActions">
+                  <button
+                    type="button"
+                    onClick={addNote}
+                    disabled={noteBusy || !noteDraft.trim()}
+                  >
+                    {noteBusy ? 'Saving...' : 'Add note'}
+                  </button>
+                </div>
               </div>
               <p className="hint">Notes are saved to your account and only visible to you.</p>
               {notesError ? <p className="inlineError" role="alert">{notesError}</p> : null}
+
+              <div className="notesListHead">
+                <h2>Your notes</h2>
+                {!notesLoading && notes.length > 0 ? <span>{notes.length}</span> : null}
+              </div>
+
               {notesLoading ? (
-                <p>Loading notes...</p>
+                <p className="panelEmpty">Loading notes...</p>
               ) : notes.length === 0 ? (
-                <p>No notes for this lesson yet.</p>
+                <p className="panelEmpty">No notes for this lesson yet.</p>
               ) : (
                 <div className="noteList">
                   {notes.map((note) => (
                     <div className="noteItem" key={note.id}>
                       {editingNoteId === note.id ? (
                         <>
+                          <label className="srOnly" htmlFor={`edit-note-${note.id}`}>Edit note</label>
                           <textarea
+                            id={`edit-note-${note.id}`}
                             className="notesBox"
                             value={editNoteDraft}
                             onChange={(e) => setEditNoteDraft(e.target.value)}
@@ -605,10 +794,10 @@ const ApiCoursePlayer = ({ courseId }) => {
                         </>
                       ) : (
                         <>
-                          <p className="noteContent">{note.content}</p>
                           <div className="commentHead">
                             <span>{formatDate(note.updatedAt || note.createdAt)}</span>
                           </div>
+                          <p className="noteContent">{note.content}</p>
                           <div className="panelActions">
                             <button
                               type="button"
@@ -639,17 +828,40 @@ const ApiCoursePlayer = ({ courseId }) => {
           {activeTab === "resources" ? (
             <div className="resourceList">
               {videoId ? (
-                <a href={getYouTubeWatchUrl(videoId)} target="_blank" rel="noopener noreferrer">&#9654; Watch this lesson on YouTube</a>
+                <a className="resourceLink" href={getYouTubeWatchUrl(videoId)} target="_blank" rel="noopener noreferrer">
+                  <span className="resourceLink__icon" aria-hidden="true"><IconVideo width={18} height={18} /></span>
+                  <span className="resourceLink__body">
+                    <strong>Watch this lesson on YouTube</strong>
+                    <span>External video link</span>
+                  </span>
+                  <IconArrowRight width={16} height={16} aria-hidden="true" />
+                </a>
               ) : null}
-              {lesson.contentType === 'link' && isHttpUrl(lesson.contentUrl) ? (
-                <a href={lesson.contentUrl.trim()} target="_blank" rel="noopener noreferrer">&#128279; Lesson link</a>
+              {hasLessonLink ? (
+                <a className="resourceLink" href={lesson.contentUrl.trim()} target="_blank" rel="noopener noreferrer">
+                  <span className="resourceLink__icon" aria-hidden="true"><IconLink width={18} height={18} /></span>
+                  <span className="resourceLink__body">
+                    <strong>Lesson link</strong>
+                    <span>External link</span>
+                  </span>
+                  <IconArrowRight width={16} height={16} aria-hidden="true" />
+                </a>
               ) : null}
-              {isHttpUrl(lesson.resourceUrl) ? (
-                <a href={lesson.resourceUrl.trim()} target="_blank" rel="noopener noreferrer">&#128206; Lesson resource</a>
+              {hasResourceUrl ? (
+                <a className="resourceLink" href={lesson.resourceUrl.trim()} target="_blank" rel="noopener noreferrer">
+                  <span className="resourceLink__icon" aria-hidden="true"><IconFileText width={18} height={18} /></span>
+                  <span className="resourceLink__body">
+                    <strong>Lesson resource</strong>
+                    <span>Downloadable or external resource</span>
+                  </span>
+                  <IconArrowRight width={16} height={16} aria-hidden="true" />
+                </a>
               ) : null}
-              {!videoId && !isHttpUrl(lesson.resourceUrl)
-                && !(lesson.contentType === 'link' && isHttpUrl(lesson.contentUrl)) ? (
-                <p>No additional resources for this lesson.</p>
+              {resourceCount === 0 ? (
+                <div className="panelEmpty">
+                  <span className="panelEmpty__icon" aria-hidden="true"><IconLink width={20} height={20} /></span>
+                  <p>No additional resources for this lesson.</p>
+                </div>
               ) : null}
             </div>
           ) : null}
@@ -663,126 +875,160 @@ const ApiCoursePlayer = ({ courseId }) => {
                 </>
               ) : null}
               {lessonComments.length === 0 ? (
-                <p>No comments yet. Start the discussion!</p>
+                <div className="panelEmpty">
+                  <span className="panelEmpty__icon" aria-hidden="true"><IconMessage width={20} height={20} /></span>
+                  <p>No comments yet. Start the discussion!</p>
+                </div>
               ) : (
-                lessonComments.map((comment) => (
-                  <div className="comment" key={comment.id}>
-                    <div className="commentHead">
-                      <strong>{comment.author ? comment.author.name : 'Student'}</strong>
-                      <span>{formatDate(comment.createdAt)}</span>
-                    </div>
-                    {editingCommentId === comment.id ? (
-                      <>
-                        <textarea
-                          className="notesBox"
-                          value={editCommentDraft}
-                          onChange={(e) => setEditCommentDraft(e.target.value)}
-                          disabled={editCommentBusy}
-                        />
-                        <div className="panelActions">
-                          <button
-                            type="button"
-                            onClick={saveEditComment}
-                            disabled={editCommentBusy || !editCommentDraft.trim()}
-                          >
-                            {editCommentBusy ? 'Saving...' : 'Save'}
-                          </button>
-                          <button
-                            type="button"
-                            className="secondaryBtn"
-                            onClick={cancelEditComment}
+                <div className="commentList">
+                  {lessonComments.map((comment) => (
+                    <div className="comment" key={comment.id}>
+                      <div className="commentHead">
+                        <strong>{comment.author ? comment.author.name : 'Student'}</strong>
+                        <span>{formatDate(comment.createdAt)}</span>
+                      </div>
+                      {editingCommentId === comment.id ? (
+                        <>
+                          <label className="srOnly" htmlFor={`edit-comment-${comment.id}`}>Edit comment</label>
+                          <textarea
+                            id={`edit-comment-${comment.id}`}
+                            className="notesBox"
+                            value={editCommentDraft}
+                            onChange={(e) => setEditCommentDraft(e.target.value)}
                             disabled={editCommentBusy}
-                          >
-                            Cancel
-                          </button>
-                        </div>
-                      </>
-                    ) : (
-                      <>
-                        <p>{comment.content}</p>
-                        {comment.canEdit ? (
+                          />
                           <div className="panelActions">
                             <button
                               type="button"
-                              className="secondaryBtn"
-                              onClick={() => startEditComment(comment)}
-                              disabled={commentBusy}
+                              onClick={saveEditComment}
+                              disabled={editCommentBusy || !editCommentDraft.trim()}
                             >
-                              Edit
+                              {editCommentBusy ? 'Saving...' : 'Save'}
                             </button>
                             <button
                               type="button"
                               className="secondaryBtn"
-                              onClick={() => removeComment(comment.id)}
-                              disabled={commentBusy}
+                              onClick={cancelEditComment}
+                              disabled={editCommentBusy}
                             >
-                              Delete
+                              Cancel
                             </button>
                           </div>
-                        ) : null}
-                      </>
-                    )}
-                  </div>
-                ))
+                        </>
+                      ) : (
+                        <>
+                          <p>{comment.content}</p>
+                          {comment.canEdit ? (
+                            <div className="panelActions">
+                              <button
+                                type="button"
+                                className="secondaryBtn"
+                                onClick={() => startEditComment(comment)}
+                                disabled={commentBusy}
+                              >
+                                Edit
+                              </button>
+                              <button
+                                type="button"
+                                className="secondaryBtn"
+                                onClick={() => removeComment(comment.id)}
+                                disabled={commentBusy}
+                              >
+                                Delete
+                              </button>
+                            </div>
+                          ) : null}
+                        </>
+                      )}
+                    </div>
+                  ))}
+                </div>
               )}
               {commentError ? <p className="inlineError" role="alert">{commentError}</p> : null}
-              <textarea
-                className="notesBox"
-                placeholder="Ask a question or share a thought..."
-                value={commentText}
-                onChange={(e) => setCommentText(e.target.value)}
-                disabled={commentBusy}
-              />
-              <button
-                type="button"
-                onClick={postComment}
-                disabled={commentBusy || !commentText.trim()}
-              >
-                {commentBusy ? 'Posting...' : 'Post comment'}
-              </button>
+              <div className="discussionComposer">
+                <label className="srOnly" htmlFor="lesson-comment-draft">Ask a question or share a thought</label>
+                <textarea
+                  id="lesson-comment-draft"
+                  className="notesBox"
+                  placeholder="Ask a question or share a thought..."
+                  value={commentText}
+                  onChange={(e) => setCommentText(e.target.value)}
+                  disabled={commentBusy}
+                />
+                <button
+                  type="button"
+                  onClick={postComment}
+                  disabled={commentBusy || !commentText.trim()}
+                >
+                  {commentBusy ? 'Posting...' : 'Post comment'}
+                </button>
+              </div>
             </div>
           ) : null}
         </div>
 
-        <div className="actions">
-          {isLessonComplete ? (
-            <div className="completionRow">
-              <p className="completedBadge">&#10003; Completed</p>
+        <div className="actions playerActions">
+          <div className="completionArea">
+            {isLessonComplete ? (
+              <div className="completionRow">
+                <p className="completedBadge"><IconCheck width={15} height={15} aria-hidden="true" /> Completed</p>
+                <button
+                  type="button"
+                  className="secondaryBtn"
+                  onClick={() => toggleComplete(false)}
+                  disabled={completionBusy}
+                >
+                  {completionBusy ? 'Updating...' : 'Mark as incomplete'}
+                </button>
+              </div>
+            ) : (
               <button
                 type="button"
-                className="secondaryBtn"
-                onClick={() => toggleComplete(false)}
-                disabled={completionBusy}
+                className="showAnswerBtn"
+                onClick={() => toggleComplete(true)}
+                disabled={completionBusy || currentLessonLocked}
               >
-                {completionBusy ? 'Updating...' : 'Mark as incomplete'}
+                {completionBusy ? 'Saving...' : 'Mark as complete'}
               </button>
-            </div>
-          ) : (
-            <button
-              type="button"
-              className="showAnswerBtn"
-              onClick={() => toggleComplete(true)}
-              disabled={completionBusy}
-            >
-              {completionBusy ? 'Saving...' : 'Mark as complete'}
-            </button>
-          )}
-          {actionError ? <p className="inlineError" role="alert">{actionError}</p> : null}
+            )}
+            {currentLessonLocked ? (
+              <p className="lockedNotice">
+                <IconLock width={14} height={14} aria-hidden="true" />
+                {lockReasonFor(lesson)}
+              </p>
+            ) : null}
+            {actionError ? <p className="inlineError" role="alert">{actionError}</p> : null}
+          </div>
           {navButtons}
         </div>
       </div>
 
-      <div className="right">
-        <div className="learningPath">
-          <h4>Learning path</h4>
-          <div className="progressTrack">
-            <div className="progressFill" style={{ width: `${progressPercent}%` }}></div>
+      <aside className="playerSidebar" aria-label="Course progress and content">
+        <section className="learningPath" aria-label="Course progress">
+          <div className="learningPath__head">
+            <div>
+              <p className="learningPath__eyebrow">Course progress</p>
+              <p className="progressLabel">{completedCount} of {totalLessons} completed</p>
+            </div>
+            <strong className="learningPath__percent">{progressPercent}%</strong>
           </div>
-          <p className="progressLabel">{completedCount} of {totalLessons} completed ({progressPercent}%)</p>
-        </div>
+          <div
+            className="progressTrack"
+            role="progressbar"
+            aria-label="Course progress"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={progressPercent}
+          >
+            <div className="progressFill" style={{ width: `${progressWidth}%` }}></div>
+          </div>
+        </section>
 
-        <div className="roadmap">
-          <h4>Roadmap</h4>
+        <section className="roadmap" aria-labelledby="player-roadmap-title">
+          <div className="sidebarSectionHead">
+            <h2 id="player-roadmap-title">Learning path</h2>
+            <span>{modules.length} {modules.length === 1 ? 'module' : 'modules'}</span>
+          </div>
           <div className="roadmapTrack">
             {modules.map((module, mi) => {
               const moduleLessons = module.lessons || [];
@@ -794,54 +1040,152 @@ const ApiCoursePlayer = ({ courseId }) => {
               const isStarted = moduleCompleted > 0;
 
               const firstIncomplete = allLessons.findIndex(
-                (item) => item.moduleId === module.id && !completedLessonIds.includes(item.id),
+                (item) => item.moduleId === module.id
+                  && !completedLessonIds.includes(item.id)
+                  && !isLessonLocked(item),
               );
-              const jumpToIndex = firstIncomplete !== -1
-                ? firstIncomplete
-                : allLessons.findIndex((item) => item.moduleId === module.id);
+              const firstAvailable = allLessons.findIndex(
+                (item) => item.moduleId === module.id && !isLessonLocked(item),
+              );
+              const jumpToIndex = firstIncomplete !== -1 ? firstIncomplete : firstAvailable;
 
               return (
-                <div
+                <button
+                  type="button"
                   key={module.id || mi}
                   className={`roadmapStep ${isDone ? "done" : isStarted ? "inprogress" : ""}`}
+                  disabled={jumpToIndex === -1}
                   onClick={() => jumpToIndex !== -1 && selectLesson(jumpToIndex)}
+                  aria-label={`Jump to ${module.title}: ${moduleCompleted} of ${moduleTotal} lessons completed`}
                 >
-                  <div className="roadmapNode">{isDone ? "\u2713" : mi + 1}</div>
-                  <div className="roadmapInfo">
-                    <p className="roadmapTitle">{module.title}</p>
-                    <p className="roadmapMeta">{moduleCompleted}/{moduleTotal} completed</p>
-                  </div>
-                </div>
+                  <span className="roadmapNode" aria-hidden="true">
+                    {isDone ? <IconCheck width={13} height={13} /> : mi + 1}
+                  </span>
+                  <span className="roadmapInfo">
+                    <span className="roadmapTitle">{module.title}</span>
+                    <span className="roadmapMeta">{moduleCompleted}/{moduleTotal} completed</span>
+                  </span>
+                </button>
               );
             })}
           </div>
-        </div>
+        </section>
 
-        <h4>Course content</h4>
-        {modules.map((module, mi) => (
-          <div className="moduleGroup" key={module.id || mi}>
-            <p className="moduleGroupHeading">{module.title}</p>
-            <ul>
-              {(module.lessons || []).map((item) => {
-                const index = lessonIndexById.get(item.id);
-                const isCurrent = index === safeIndex;
-                return (
-                  <li
-                    key={item.id}
-                    className={isCurrent ? 'play' : ''}
-                    onClick={() => selectLesson(index)}
-                    style={{ cursor: "pointer" }}
-                  >
-                    {completedLessonIds.includes(item.id) ? '\u2713 ' : ''}
-                    {isCurrent ? '\u25B6 ' : ''}
-                    {item.title}
-                  </li>
-                );
-              })}
-            </ul>
+        <section className="playerCurriculum" aria-labelledby="player-curriculum-title">
+          <div className="sidebarSectionHead">
+            <h2 id="player-curriculum-title">Course content</h2>
+            <span>{allLessons.length} {allLessons.length === 1 ? 'lesson' : 'lessons'}</span>
           </div>
-        ))}
-      </div>
+
+          {modules.map((module, mi) => {
+            const moduleLessons = module.lessons || [];
+            const moduleKey = moduleKeyFor(module, mi);
+            const expanded = !collapsedModules.has(moduleKey);
+            const moduleCompleted = moduleLessons.filter(
+              (item) => completedLessonIds.includes(item.id),
+            ).length;
+            const moduleTotal = moduleLessons.length;
+            const moduleDone = moduleTotal > 0 && moduleCompleted === moduleTotal;
+            const triggerId = `player-module-trigger-${mi}`;
+            const panelId = `player-module-panel-${mi}`;
+
+            return (
+              <div className={`playerModule ${expanded ? 'is-open' : ''}`} key={module.id || mi}>
+                <h3 className="playerModule__heading">
+                  <button
+                    type="button"
+                    id={triggerId}
+                    className="playerModule__trigger"
+                    aria-expanded={expanded}
+                    aria-controls={panelId}
+                    onClick={() => toggleModule(moduleKey)}
+                  >
+                    <span className="playerModule__number" aria-hidden="true">{padNumber(mi + 1)}</span>
+                    <span className="playerModule__summary">
+                      <span className="playerModule__title">{module.title}</span>
+                      <span className="playerModule__meta">
+                        {moduleDone ? <IconCheck width={12} height={12} aria-hidden="true" /> : null}
+                        {moduleTotal > 0 ? `${moduleCompleted}/${moduleTotal} completed` : 'No lessons'}
+                        {module.duration ? ` \u00b7 ${module.duration}` : ''}
+                      </span>
+                    </span>
+                    <span className="playerModule__chevron" aria-hidden="true">
+                      <IconChevronDown width={16} height={16} />
+                    </span>
+                  </button>
+                </h3>
+                <div
+                  className="playerModule__panel"
+                  id={panelId}
+                  role="region"
+                  aria-labelledby={triggerId}
+                  aria-hidden={!expanded}
+                  inert={expanded ? undefined : true}
+                >
+                  <div className="playerModule__panelInner">
+                    {moduleLessons.length === 0 ? (
+                      <p className="panelEmpty">No lessons in this module yet.</p>
+                    ) : (
+                      <ol className="playerLessonList">
+                        {moduleLessons.map((item) => {
+                          const index = lessonIndexById.get(item.id);
+                          if (index === undefined) return null;
+                          const isCurrent = index === safeIndex;
+                          const complete = completedLessonIds.includes(item.id);
+                          const locked = isLessonLocked(item);
+                          const LessonIcon = locked
+                            ? IconLock
+                            : isCurrent
+                              ? IconPlay
+                              : complete
+                                ? IconCheck
+                                : lessonIconFor(item.contentType);
+                          const stateLabel = locked
+                            ? 'Locked'
+                            : isCurrent
+                              ? 'Current'
+                              : complete
+                                ? 'Completed'
+                                : '';
+
+                          return (
+                            <li key={item.id}>
+                              <button
+                                type="button"
+                                className={`playerLesson ${isCurrent ? 'is-current' : ''} ${complete ? 'is-complete' : ''} ${locked ? 'is-locked' : ''}`}
+                                aria-current={isCurrent ? 'true' : undefined}
+                                aria-disabled={locked ? 'true' : undefined}
+                                title={locked ? lockReasonFor(item) : undefined}
+                                onClick={() => selectLesson(index)}
+                              >
+                                <span className="playerLesson__icon" aria-hidden="true">
+                                  <LessonIcon width={15} height={15} />
+                                </span>
+                                <span className="playerLesson__body">
+                                  <span className="playerLesson__title">{item.title}</span>
+                                  <span className="playerLesson__meta">
+                                    <span>Lesson {index + 1}</span>
+                                    {item.duration ? <span>{item.duration}</span> : null}
+                                    {stateLabel ? (
+                                      <span className={`playerLesson__state ${locked ? 'is-locked' : complete ? 'is-complete' : 'is-current'}`}>
+                                        {stateLabel}
+                                      </span>
+                                    ) : null}
+                                  </span>
+                                </span>
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ol>
+                    )}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </section>
+      </aside>
     </div>
     </>
   )

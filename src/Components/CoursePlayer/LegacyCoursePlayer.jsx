@@ -65,7 +65,7 @@ const LegacyCoursePlayer = () => {
     return (
       <>
         <Navbar />
-        <div className='coursePlayer'>
+        <div className='coursePlayer coursePlayer--legacy'>
           <div className="playerMessage">
             <p>No course selected. Please go back to the course catalog and pick a course.</p>
             <Link to="/courses"><button>Browse courses</button></Link>
@@ -82,7 +82,7 @@ const LegacyCoursePlayer = () => {
     return (
       <>
         <Navbar />
-        <div className='coursePlayer'>
+        <div className='coursePlayer coursePlayer--legacy'>
           <div className="playerMessage">
             <p>You need to enroll in "{course.basics.title}" before you can start learning.</p>
             <Link to="/courses/coursename"><button>View course</button></Link>
@@ -96,7 +96,7 @@ const LegacyCoursePlayer = () => {
     return (
       <>
         <Navbar />
-        <div className='coursePlayer'>
+        <div className='coursePlayer coursePlayer--legacy'>
           <div className="playerMessage">
             <p>This course doesn't have any content yet.</p>
             <Link to="/student"><button>Back to my courses</button></Link>
@@ -185,7 +185,7 @@ const LegacyCoursePlayer = () => {
   return (
     <>
     <Navbar />
-    <div className='coursePlayer'>
+    <div className='coursePlayer coursePlayer--legacy'>
       <div className="left">
         <Link to="/student" className="backLink">&larr; Back to my courses</Link>
         <p className="courseTitle">{course.basics.title}</p>

@@ -79,6 +79,21 @@ export const IconLogout = (props) => (
 export const IconChevronRight = (props) => (
   <svg {...baseProps} {...props}><path d="m9 6 6 6-6 6" /></svg>
 );
+export const IconChevronDown = (props) => (
+  <svg {...baseProps} {...props}><path d="m6 9 6 6 6-6" /></svg>
+);
+export const IconLock = (props) => (
+  <svg {...baseProps} {...props}><rect x="4.5" y="10.5" width="15" height="10" rx="2.5" /><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5" /><path d="M12 14.5v2.5" /></svg>
+);
+export const IconFileText = (props) => (
+  <svg {...baseProps} {...props}><path d="M6 3h8l4 4v14H6z" /><path d="M14 3v5h5" /><path d="M9 13h6M9 17h4" /></svg>
+);
+export const IconLink = (props) => (
+  <svg {...baseProps} {...props}><path d="M10 13a5 5 0 0 0 7.1 0l2-2A5 5 0 0 0 12 4l-1.1 1.1" /><path d="M14 11a5 5 0 0 0-7.1 0l-2 2A5 5 0 0 0 12 20l1.1-1.1" /></svg>
+);
+export const IconVideo = (props) => (
+  <svg {...baseProps} {...props}><rect x="3" y="5" width="14" height="14" rx="3" /><path d="m17 10 4-2v8l-4-2z" /></svg>
+);
 export const IconSearch = (props) => (
   <svg {...baseProps} {...props}><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
 );
