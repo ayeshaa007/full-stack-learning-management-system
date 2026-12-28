@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useLocation, useNavigationType } from 'react-router-dom';
 import { getRouteScrollPlan } from '../../utils/scroll';
 
@@ -16,6 +16,7 @@ const ScrollToTop = () => {
   const navigationType = useNavigationType();
   const previousRef = useRef(null);
   const positionsRef = useRef(new Map());
+  const activeKeyRef = useRef(location.key);
 
   useEffect(() => {
     if (typeof window === 'undefined') return undefined;
@@ -27,14 +28,27 @@ const ScrollToTop = () => {
     };
   }, []);
 
+  // Track every scroll position for the active history entry. Recording it as
+  // the user scrolls prevents the browser's scroll clamping during the next
+  // route's DOM update from erasing the saved back/forward position.
   useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const savePosition = () => {
+      const key = activeKeyRef.current;
+      if (key !== null && key !== undefined) {
+        positionsRef.current.set(key, window.scrollY);
+      }
+    };
+    window.addEventListener('scroll', savePosition, { passive: true });
+    return () => window.removeEventListener('scroll', savePosition);
+  }, []);
+
+  useLayoutEffect(() => {
     if (typeof window === 'undefined') return undefined;
 
     const previous = previousRef.current;
-    if (previous) {
-      positionsRef.current.set(previous.key, window.scrollY);
-    }
     previousRef.current = location;
+    activeKeyRef.current = location.key;
 
     const savedPosition = positionsRef.current.get(location.key);
     const plan = getRouteScrollPlan({
