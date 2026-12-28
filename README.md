@@ -117,10 +117,10 @@ Source image URL pattern used for download: `https://images.pexels.com/photos/<p
 
 `ScrollToTop` is mounted once inside the app's `BrowserRouter` (in `src/App.jsx`), so it applies to every public, auth, student, instructor and admin route without per-page wiring:
 
-- New pathname navigations scroll to the top before paint using the existing React Router location (`useLocation`/`useNavigationType`).
+- New pathname navigations scroll to the top immediately (using explicit `instant` scroll behaviour so the global smooth-scroll CSS does not animate route changes) using the existing React Router location (`useLocation`/`useNavigationType`); React re-renders on the same route never re-trigger the effect.
 - Same-pathname updates (query-string filters, dashboard tabs, hash links) leave the current scroll position alone.
 - New navigations with a hash target scroll to that anchor when present; otherwise they fall back to the top.
-- Back/forward (`POP`) restores the saved scroll position for that history entry when recorded (manual `history.scrollRestoration`, per-history-key map) and falls back to the top when no saved position exists; same-page back/forward preserves in-page scrolling.
+- Back/forward (`POP`) restores the saved scroll position for that history entry when recorded (manual `history.scrollRestoration`, per-history-key map). If route content loads asynchronously and the page is temporarily too short, restoration waits briefly (up to 1.5s via `ResizeObserver`, cancelled by user input or a new navigation) for enough height before restoring; it falls back gracefully when no saved position exists. Same-page back/forward preserves in-page scrolling.
 - The pure planning logic lives in `src/utils/scroll.js` (`getRouteScrollPlan`) and is covered by `tests/scroll.test.js`.
 
 ---
